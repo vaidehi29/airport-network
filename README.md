@@ -205,6 +205,24 @@ Random removal is averaged over multiple seeded runs.
 Airport and route data from [OpenFlights](https://openflights.org/data.html).
 See the OpenFlights site for license and attribution terms.
 
+Downloaded 2026-11-30 from the OpenFlights GitHub repository; exact URLs and
+SHA-256 checksums are in [`data/raw/MANIFEST.json`](data/raw/MANIFEST.json).
+This is a **historical snapshot**, not today's airline network.
+
+**Raw data as loaded** (Measured, `python -m src.load_data`, before any cleaning):
+
+| | airports.dat | routes.dat |
+|---|---:|---:|
+| Rows loaded | 7,698 | 67,663 |
+| Missing IATA code | 1,626 | — |
+| Missing ICAO code | 1 | — |
+| Missing source / destination airport ID | — | 220 / 221 |
+| Missing airline ID | — | 479 |
+| Codeshare routes | — | 14,597 |
+
+Routes with a missing airport ID are not dropped at load time; how they are
+handled is decided and counted in the cleaning step.
+
 ---
 
 *Built as a data analysis portfolio project.*
