@@ -7,7 +7,8 @@ importance using several centrality measures (including a from-scratch NumPy
 PageRank), and simulates airport closures to measure how quickly the network
 breaks apart.
 
-> **Status:** 🚧 In progress. Findings below will be filled in with measured
+> **Status:** 🚧 In progress — Week 1 complete (data, cleaning, graph,
+> validated PageRank). Findings below will be filled in with measured
 > results as the analysis is completed.
 
 ---
@@ -67,12 +68,16 @@ airport-network/
 │   │   └── MANIFEST.json # Source URL, download date, checksums (committed)
 │   └── processed/        # Cleaned data
 ├── src/
+│   ├── pipeline.py       # Run every step below in order
 │   ├── download_data.py  # Download raw files and write MANIFEST.json
-│   ├── load_data.py      # Parse and clean OpenFlights files
+│   ├── load_data.py      # Parse OpenFlights files (\N -> missing)
+│   ├── clean_data.py     # Match airports, drop invalid routes, collapse duplicates
 │   ├── build_graph.py    # Construct the airport graph
-│   ├── centrality.py     # Degree and betweenness rankings
-│   ├── pagerank.py       # From-scratch NumPy PageRank
-│   ├── simulate.py       # Airport-removal simulation
+│   ├── pagerank.py       # From-scratch NumPy/SciPy PageRank
+│   ├── run_pagerank.py   # Full-network PageRank, validation, chart
+│   ├── centrality.py     # Degree and betweenness rankings (Week 2)
+│   ├── simulate.py       # Airport-removal simulation (Week 2)
+│   ├── logging_setup.py  # UTF-8 log output
 │   └── config.py         # Parameters (damping, seeds, sample sizes)
 ├── tests/                # pytest suite (toy graphs and validation)
 ├── artifacts/            # Precomputed results used by the app
@@ -106,10 +111,8 @@ source .venv/bin/activate        # macOS / Linux
 # Install pinned dependencies
 pip install -r requirements.txt
 
-# Download the raw OpenFlights data into data/raw/
-# (raw files are not committed; data/raw/MANIFEST.json records the
-#  source URL, download date, and SHA-256 checksums)
-python -m src.download_data
+# Download the raw data and rebuild every generated file
+python -m src.pipeline
 
 # Run the tests (includes a checksum check against the manifest)
 pytest
@@ -117,6 +120,26 @@ pytest
 # Launch the dashboard (not built yet — Week 3)
 streamlit run app.py
 ```
+
+### How to reproduce the results
+
+`python -m src.pipeline` runs every step in order and stops at the first
+error. Each step can also be run on its own:
+
+| Step | Command | Writes |
+|---|---|---|
+| 1. Download | `python -m src.download_data` | `data/raw/*.dat`, `data/raw/MANIFEST.json` |
+| 2. Clean | `python -m src.clean_data` | `data/processed/*_clean.csv`, `artifacts/cleaning_report.json` |
+| 3. Build graph | `python -m src.build_graph` | `artifacts/graph_summary.json`, `data/processed/airports_without_routes.csv` |
+| 4. PageRank | `python -m src.run_pagerank` | `artifacts/pagerank_*.{csv,json}`, `figures/pagerank_convergence.png` |
+
+Raw files are not committed. `data/raw/MANIFEST.json` records their source
+URLs and SHA-256 checksums, and `pytest` fails if a re-download differs.
+
+**Reproducibility check (Measured, Day 7):** after deleting all raw and
+generated files and running `python -m src.pipeline`, every committed
+output was byte-identical except the download timestamp and the PageRank
+runtime.
 
 ## Methodology
 
@@ -197,13 +220,13 @@ Random removal is averaged over multiple seeded runs.
 
 ### Week 1 — Data, graph, and PageRank
 
-- [ ] **Day 1:** Set up repo, environment, folder structure, and `CLAUDE.md`; download OpenFlights data and record source and date
-- [ ] **Day 2:** Write the loader; handle `\N` missing values; log row counts
-- [ ] **Day 3:** Clean routes; match airports; handle duplicates and codeshares; log dropped rows
-- [ ] **Day 4:** Build the graph; document directed vs. undirected; write construction tests
-- [ ] **Day 5:** Implement NumPy PageRank on toy graphs; match NetworkX within tolerance
-- [ ] **Day 6:** Run PageRank on the full network; record convergence; save convergence plot
-- [ ] **Day 7:** Buffer — clean code, add docstrings, write edge-case tests
+- [x] **Day 1:** Set up repo, environment, folder structure, and `CLAUDE.md`; download OpenFlights data and record source and date
+- [x] **Day 2:** Write the loader; handle `\N` missing values; log row counts
+- [x] **Day 3:** Clean routes; match airports; handle duplicates and codeshares; log dropped rows
+- [x] **Day 4:** Build the graph; document directed vs. undirected; write construction tests
+- [x] **Day 5:** Implement NumPy PageRank on toy graphs; match NetworkX within tolerance
+- [x] **Day 6:** Run PageRank on the full network; record convergence; save convergence plot
+- [x] **Day 7:** Buffer — clean code, add docstrings, write edge-case tests
 
 ### Week 2 — Analysis, simulation, and report
 

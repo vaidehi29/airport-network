@@ -161,6 +161,8 @@ def load_routes(path: Path | None = None) -> pd.DataFrame:
 
 
 if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO, format="%(message)s")
+    from src.logging_setup import configure_logging
+
+    configure_logging()
     load_airports()
     load_routes()

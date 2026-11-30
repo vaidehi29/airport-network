@@ -15,6 +15,7 @@ import networkx as nx
 import pandas as pd
 import pytest
 
+from src.config import PAGERANK_VALIDATION_TOP_K
 from src.pagerank import pagerank
 from src.run_pagerank import (
     SCORES_PATH,
@@ -54,7 +55,7 @@ def test_validation_passes_on_toy_graph():
     G = _toy_graph()
     v = validate_against_networkx(G, pagerank(G))
     assert v["passed"]
-    assert v["top_20_same_order"]
+    assert v[f"top_{PAGERANK_VALIDATION_TOP_K}_same_order"]
 
 
 def test_plot_writes_file(tmp_path):

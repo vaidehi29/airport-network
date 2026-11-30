@@ -1,0 +1,8 @@
+# Store and check out text files with LF line endings on every OS, so
+# Windows checkouts do not produce "LF will be replaced by CRLF" warnings.
+* text=auto eol=lf
+
+# Binary files: never convert.
+*.png binary
+*.jpg binary
+*.ipynb text eol=lf

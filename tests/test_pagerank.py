@@ -13,12 +13,12 @@ WHY       : CLAUDE.md section 5, tests 3 and 4: match NetworkX within a stated
 import networkx as nx
 import pytest
 
+from src.config import PAGERANK_VALIDATION_ATOL as NX_ATOL
 from src.pagerank import PageRankNotConverged, pagerank
 
-# Stated tolerance for agreement with networkx. Both implementations run the
-# same algorithm with the same stopping rule, so differences should be at
-# floating-point rounding level, far below this.
-NX_ATOL = 1e-8
+# NX_ATOL is the stated tolerance for agreement with networkx. Both
+# implementations run the same algorithm with the same stopping rule, so
+# differences should be at floating-point rounding level, far below it.
 
 
 def _assert_matches_networkx(G):

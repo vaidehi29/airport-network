@@ -37,6 +37,8 @@ from src.config import (
     PAGERANK_DAMPING,
     PAGERANK_MAX_ITER,
     PAGERANK_TOL,
+    PAGERANK_VALIDATION_ATOL,
+    PAGERANK_VALIDATION_TOP_K,
 )
 from src.pagerank import PageRankResult, pagerank
 
@@ -45,10 +47,6 @@ logger = logging.getLogger(__name__)
 SCORES_PATH = ARTIFACTS_DIR / "pagerank_scores.csv"
 SUMMARY_PATH = ARTIFACTS_DIR / "pagerank_summary.json"
 FIGURE_PATH = FIGURES_DIR / "pagerank_convergence.png"
-
-# Validation threshold for the full network (same as the toy-graph tests).
-NX_ATOL = 1e-8
-TOP_K_ORDER_CHECK = 20
 
 # Chart colors: reference palette from the dataviz skill (light mode).
 SURFACE = "#fcfcfb"
@@ -139,11 +137,11 @@ def validate_against_networkx(G: nx.DiGraph, result: PageRankResult) -> dict:
     def top(scores):
         return [n for n, _ in sorted(scores.items(), key=lambda kv: (-kv[1], kv[0]))]
 
-    k = TOP_K_ORDER_CHECK
+    k = PAGERANK_VALIDATION_TOP_K
     return {
         "max_abs_diff_vs_networkx": max_diff,
-        "tolerance": NX_ATOL,
-        "passed": max_diff < NX_ATOL,
+        "tolerance": PAGERANK_VALIDATION_ATOL,
+        "passed": max_diff < PAGERANK_VALIDATION_ATOL,
         f"top_{k}_same_order": top(ours)[:k] == top(theirs)[:k],
     }
 
@@ -199,5 +197,7 @@ def main() -> dict:
 
 
 if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO, format="%(message)s")
+    from src.logging_setup import configure_logging
+
+    configure_logging()
     main()

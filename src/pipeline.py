@@ -1,0 +1,56 @@
+"""
+COMPONENT : Pipeline
+PURPOSE   : Rebuild every generated file from the raw data with one command,
+            running each step in order and stopping at the first error.
+INPUTS    : OpenFlights URLs (src.config); raw files if already downloaded
+OUTPUTS   : Everything the individual steps write (data/processed/,
+            artifacts/, figures/)
+DEPENDS ON: src.download_data, src.clean_data, src.build_graph,
+            src.run_pagerank
+WHY       : Reproducibility: anyone can regenerate all results from raw data
+            without knowing the order of the steps.
+
+Usage:
+    python -m src.pipeline           # reuse raw files if present
+    python -m src.pipeline --force   # also re-download the raw files
+
+Steps (each can also be run alone with `python -m src.<module>`):
+    1. download_data  raw files + data/raw/MANIFEST.json
+    2. clean_data     data/processed/*_clean.csv, artifacts/cleaning_report.json
+    3. build_graph    artifacts/graph_summary.json, airports_without_routes.csv
+    4. run_pagerank   artifacts/pagerank_*.{csv,json}, figures/pagerank_convergence.png
+"""
+
+from __future__ import annotations
+
+import argparse
+import logging
+import time
+
+from src import build_graph, clean_data, download_data, run_pagerank
+from src.logging_setup import configure_logging
+
+logger = logging.getLogger(__name__)
+
+
+def run(force_download: bool = False) -> None:
+    """Run all steps in order. Any exception stops the pipeline."""
+    steps = [
+        ("download_data", lambda: download_data.main(force=force_download)),
+        ("clean_data", clean_data.main),
+        ("build_graph", build_graph.main),
+        ("run_pagerank", run_pagerank.main),
+    ]
+    for i, (name, step) in enumerate(steps, start=1):
+        logger.info("\n=== [%d/%d] %s ===", i, len(steps), name)
+        start = time.perf_counter()
+        step()
+        logger.info("--- %s done in %.1f s", name, time.perf_counter() - start)
+    logger.info("\nPipeline complete.")
+
+
+if __name__ == "__main__":
+    configure_logging()
+    parser = argparse.ArgumentParser(description="Rebuild all generated files.")
+    parser.add_argument("--force", action="store_true", help="re-download raw files")
+    run(force_download=parser.parse_args().force)

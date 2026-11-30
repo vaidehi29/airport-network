@@ -35,3 +35,9 @@ RANDOM_SEED = 42
 PAGERANK_DAMPING = 0.85
 PAGERANK_TOL = 1e-6
 PAGERANK_MAX_ITER = 100
+
+# Validation of the custom PageRank against networkx.pagerank (Days 5-6):
+# maximum allowed absolute score difference, and how many top-ranked airports
+# must appear in the same order.
+PAGERANK_VALIDATION_ATOL = 1e-8
+PAGERANK_VALIDATION_TOP_K = 20
