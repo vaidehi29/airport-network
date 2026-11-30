@@ -61,11 +61,13 @@ Highlights:
 ## Project Structure
 
 ```
-airline-network-resilience/
+airport-network/
 ├── data/
-│   ├── raw/              # Original OpenFlights files (not modified)
+│   ├── raw/              # Original OpenFlights files (not modified, not committed)
+│   │   └── MANIFEST.json # Source URL, download date, checksums (committed)
 │   └── processed/        # Cleaned data
 ├── src/
+│   ├── download_data.py  # Download raw files and write MANIFEST.json
 │   ├── load_data.py      # Parse and clean OpenFlights files
 │   ├── build_graph.py    # Construct the airport graph
 │   ├── centrality.py     # Degree and betweenness rankings
@@ -78,27 +80,41 @@ airline-network-resilience/
 ├── notebooks/
 │   └── analysis.ipynb    # Report: question → method → results
 ├── app.py                # Streamlit dashboard
-├── requirements.txt
+├── requirements.txt      # Pinned dependency versions
+├── pytest.ini
 ├── CLAUDE.md             # Rules for AI coding agents
 └── README.md
 ```
 
 ## Getting Started
 
+Requires Python 3.11.
+
 ```bash
 # Clone the repository
-git clone https://github.com/<your-username>/airline-network-resilience.git
-cd airline-network-resilience
+git clone https://github.com/vaidehi29/airport-network.git
+cd airport-network
 
-# Create a virtual environment and install dependencies
+# Create a virtual environment
 python -m venv .venv
-source .venv/bin/activate        # On Windows: .venv\Scripts\activate
+
+# Activate it (pick the line for your shell)
+.venv\Scripts\Activate.ps1       # Windows PowerShell
+.venv\Scripts\activate.bat       # Windows Command Prompt
+source .venv/bin/activate        # macOS / Linux
+
+# Install pinned dependencies
 pip install -r requirements.txt
 
-# Run the tests
+# Download the raw OpenFlights data into data/raw/
+# (raw files are not committed; data/raw/MANIFEST.json records the
+#  source URL, download date, and SHA-256 checksums)
+python -m src.download_data
+
+# Run the tests (includes a checksum check against the manifest)
 pytest
 
-# Launch the dashboard
+# Launch the dashboard (not built yet — Week 3)
 streamlit run app.py
 ```
 
