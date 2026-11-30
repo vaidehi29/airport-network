@@ -1,0 +1,25 @@
+{
+  "route_rows_in": 67663,
+  "matched_by_code_when_id_missing": {
+    "source": 156,
+    "dest": 152
+  },
+  "route_rows_dropped": {
+    "unknown_airport_id": 476,
+    "missing_id_and_no_unique_code_match": 113,
+    "has_stops": 11,
+    "self_loop": 1
+  },
+  "route_rows_kept": 67062,
+  "accounting_ok": true,
+  "directed_pairs": 37109,
+  "undirected_pairs": 18965,
+  "codeshare_only_pairs": 3054,
+  "airports_total": 7698,
+  "airports_with_routes": 3264,
+  "airports_without_routes": 4434,
+  "input_sha256": {
+    "airports.dat": "9387cdb38df5bd664da823f8ccb69fdd9b33a1888f5b7cca09c34a3cd9ff59f9",
+    "routes.dat": "bd373706238134f619c624c606dccc74c05c2582a977c489c81de501735f2390"
+  }
+}

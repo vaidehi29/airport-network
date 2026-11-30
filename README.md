@@ -223,6 +223,29 @@ This is a **historical snapshot**, not today's airline network.
 Routes with a missing airport ID are not dropped at load time; how they are
 handled is decided and counted in the cleaning step.
 
+**After cleaning** (Measured, `python -m src.clean_data`; full counts in
+[`artifacts/cleaning_report.json`](artifacts/cleaning_report.json)):
+
+| Step | Route rows |
+|---|---:|
+| Loaded | 67,663 |
+| Dropped: airport ID not in airports table (112 distinct airports) | 476 |
+| Dropped: airport ID missing and code had no unique match | 113 |
+| Dropped: route has stops (not a single flight leg) | 11 |
+| Dropped: self-loop (origin = destination) | 1 |
+| **Kept** | **67,062** |
+
+Route rows with a missing airport ID that *were* matched by IATA/ICAO code:
+156 sources, 152 destinations.
+
+Kept rows were collapsed to one row per directed airport pair:
+
+- **37,109 directed pairs** (18,965 if direction is ignored)
+- **3,054 pairs listed only as codeshares**: kept, since the flight exists,
+  but given 0 operating airlines
+- **3,264 airports** have at least one route; 4,434 airports in
+  `airports.dat` have none
+
 ---
 
 *Built as a data analysis portfolio project.*
