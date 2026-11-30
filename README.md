@@ -156,8 +156,16 @@ airports as nodes (`python -m src.build_graph`).
 - **Betweenness centrality:** how often an airport lies on shortest paths
   between others; identifies bridges.
 - **PageRank:** an airport is important if it connects to other important
-  airports. Implemented from scratch as power iteration on a NumPy
-  transition matrix, with explicit handling of dangling nodes.
+  airports. Implemented from scratch (`src/pagerank.py`) as power iteration
+  on a sparse SciPy transition matrix, run on the directed graph with
+  damping 0.85. Airports with no outbound routes (16 in this network)
+  spread their score evenly over all airports, as NetworkX does.
+  On the full network it converged in **12 rounds** (final L1 change
+  2.8 × 10⁻³, below the 3.3 × 10⁻³ threshold) and matches
+  `networkx.pagerank` to within **1.7 × 10⁻¹⁸** (Measured,
+  `python -m src.run_pagerank`).
+
+  ![PageRank convergence](figures/pagerank_convergence.png)
 
 **Disruption simulation.** Airports are removed one at a time under four
 strategies (random, degree, PageRank, betweenness). After each removal the
@@ -179,7 +187,9 @@ Random removal is averaged over multiple seeded runs.
 - **Where the metrics disagree:** TODO
 - **Collapse curves:** TODO (figure)
 - **Headline finding:** TODO
-- **PageRank validation:** max difference from NetworkX = TODO
+- **PageRank validation:** max difference from NetworkX on the full network
+  = 1.7 × 10⁻¹⁸; top 20 airports in identical order (Measured,
+  [`artifacts/pagerank_summary.json`](artifacts/pagerank_summary.json))
 
 🔗 **Live app:** TODO
 

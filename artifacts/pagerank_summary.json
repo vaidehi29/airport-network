@@ -1,0 +1,37 @@
+{
+  "nodes": 3264,
+  "edges": 37109,
+  "dangling_nodes": 16,
+  "damping": 0.85,
+  "tol": 1e-06,
+  "max_iter": 100,
+  "stopping_threshold": 0.003264,
+  "iterations": 12,
+  "final_residual": 0.0028150126913395667,
+  "residual_history": [
+    1.0169631427590369,
+    0.45049490625300515,
+    0.18278352421736227,
+    0.09471839989155123,
+    0.0499834662015181,
+    0.02954899684101782,
+    0.018164901318514,
+    0.011654767686701704,
+    0.007893957253837285,
+    0.00543656800879336,
+    0.0038813289027572143,
+    0.0028150126913395667
+  ],
+  "score_sum": 0.9999999999999998,
+  "validation": {
+    "max_abs_diff_vs_networkx": 1.734723475976807e-18,
+    "tolerance": 1e-08,
+    "passed": true,
+    "top_20_same_order": true
+  },
+  "runtime_seconds_custom": 0.0104,
+  "input_sha256": {
+    "airports.dat": "9387cdb38df5bd664da823f8ccb69fdd9b33a1888f5b7cca09c34a3cd9ff59f9",
+    "routes.dat": "bd373706238134f619c624c606dccc74c05c2582a977c489c81de501735f2390"
+  }
+}
