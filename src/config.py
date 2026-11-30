@@ -1,0 +1,37 @@
+"""
+COMPONENT : Configuration
+PURPOSE   : Single place for paths, data sources, and analysis parameters.
+INPUTS    : None
+OUTPUTS   : Module-level constants imported by other modules
+DEPENDS ON: Nothing (standard library only)
+WHY       : CLAUDE.md requires parameters (damping, seeds, sample sizes) to live
+            in one config module instead of being scattered as literals.
+"""
+
+from pathlib import Path
+
+# --- Paths -----------------------------------------------------------------
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+DATA_DIR = PROJECT_ROOT / "data"
+RAW_DIR = DATA_DIR / "raw"
+PROCESSED_DIR = DATA_DIR / "processed"
+ARTIFACTS_DIR = PROJECT_ROOT / "artifacts"
+FIGURES_DIR = PROJECT_ROOT / "figures"
+MANIFEST_PATH = RAW_DIR / "MANIFEST.json"
+
+# --- Data source -----------------------------------------------------------
+# OpenFlights data is maintained on GitHub. The route data is a historical
+# snapshot (see https://openflights.org/data.html for its last-update date),
+# so it must never be described as today's network.
+OPENFLIGHTS_BASE_URL = (
+    "https://raw.githubusercontent.com/jpatokal/openflights/master/data"
+)
+RAW_FILES = ["airports.dat", "routes.dat"]
+
+# --- Analysis parameters (filled in as components are built) ---------------
+RANDOM_SEED = 42
+
+# PageRank defaults match networkx.pagerank (used on Day 5).
+PAGERANK_DAMPING = 0.85
+PAGERANK_TOL = 1e-6
+PAGERANK_MAX_ITER = 100

@@ -1,0 +1,20 @@
+{
+  "source": "OpenFlights (https://openflights.org/data.html)",
+  "note": "Historical snapshot; not the current airline network.",
+  "files": {
+    "airports.dat": {
+      "url": "https://raw.githubusercontent.com/jpatokal/openflights/master/data/airports.dat",
+      "downloaded_at_utc": "2026-11-30T07:58:13+00:00",
+      "size_bytes": 1127225,
+      "sha256": "9387cdb38df5bd664da823f8ccb69fdd9b33a1888f5b7cca09c34a3cd9ff59f9",
+      "line_count": 7698
+    },
+    "routes.dat": {
+      "url": "https://raw.githubusercontent.com/jpatokal/openflights/master/data/routes.dat",
+      "downloaded_at_utc": "2026-11-30T07:58:14+00:00",
+      "size_bytes": 2377148,
+      "sha256": "bd373706238134f619c624c606dccc74c05c2582a977c489c81de501735f2390",
+      "line_count": 67663
+    }
+  }
+}

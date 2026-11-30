@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Virtual environment
+.venv/
+venv/
+
+# Secrets
+.env
+.streamlit/secrets.toml
+
+# Raw data: downloaded by `python -m src.download_data`, not committed.
+# MANIFEST.json (source URL, date, checksums, row counts) IS committed.
+data/raw/*
+!data/raw/MANIFEST.json
+
+# Processed data: regenerated from raw data by the pipeline
+data/processed/*
+!data/processed/.gitkeep
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
