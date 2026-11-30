@@ -122,7 +122,33 @@ streamlit run app.py
 
 **Graph construction.** Routes are loaded from OpenFlights, unmatched and
 duplicate routes are handled and logged, and the graph is built with
-airports as nodes. *(Directed vs. undirected choice: TODO — document.)*
+airports as nodes (`python -m src.build_graph`).
+
+- **Two views of one network.** A *directed* graph (edge A→B if any airline
+  flies A→B) is used for PageRank, which depends on direction. An
+  *undirected* view (edge A–B if either direction is flown) is used for
+  degree, betweenness, and connectivity in the closure simulation.
+  This loses little: of 18,965 connected airport pairs, 18,144 are flown in
+  both directions and only 821 one way (Measured).
+- **Unweighted.** Shortest paths count flight legs. The number of operating
+  airlines is stored on each edge but does not affect paths.
+- **Only airports with at least one route are nodes** (3,264 of 7,698).
+  The 4,434 airports with no routes are not discarded: they are saved to
+  `data/processed/airports_without_routes.csv` and counted in the summary.
+  Keeping them as nodes would make the network look disconnected before any
+  closure and add thousands of zero-score airports to PageRank.
+
+**Network before any closures** (Measured, [`artifacts/graph_summary.json`](artifacts/graph_summary.json)):
+
+| | Value |
+|---|---:|
+| Nodes (airports with routes) | 3,264 |
+| Airports without routes (kept separately) | 4,434 |
+| Directed edges / undirected edges | 37,109 / 18,965 |
+| Airports with inbound but no outbound routes | 16 |
+| Separate groups of connected airports | 7 |
+| Largest connected group | 3,238 airports (99.2%) |
+| Second-largest group | 10 airports |
 
 **Importance measures.**
 

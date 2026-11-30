@@ -1,0 +1,18 @@
+{
+  "airports_total": 7698,
+  "airports_without_routes_excluded": 4434,
+  "nodes": 3264,
+  "isolated_nodes": 0,
+  "directed_edges": 37109,
+  "undirected_edges": 18965,
+  "undirected_edges_reciprocal": 18144,
+  "undirected_edges_one_way": 821,
+  "self_loops": 0,
+  "dangling_nodes_directed": 16,
+  "connected_components": 7,
+  "lcc_size": 3238,
+  "lcc_fraction": 0.992034,
+  "second_component_size": 10,
+  "largest_strongly_connected_component_size": 3197,
+  "matches_cleaning_report": true
+}
