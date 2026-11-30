@@ -1,0 +1,194 @@
+# ✈️ Airline Network Resilience Analyzer
+
+**Which airport closures would disrupt global air travel the most?**
+
+This project models the global airline network as a graph, ranks airports by
+importance using several centrality measures (including a from-scratch NumPy
+PageRank), and simulates airport closures to measure how quickly the network
+breaks apart.
+
+> **Status:** 🚧 In progress. Findings below will be filled in with measured
+> results as the analysis is completed.
+
+---
+
+## Table of Contents
+
+- [Overview](#overview)
+- [Key Questions](#key-questions)
+- [Tech Stack](#tech-stack)
+- [Project Structure](#project-structure)
+- [Getting Started](#getting-started)
+- [Methodology](#methodology)
+- [Results](#results)
+- [Roadmap](#roadmap)
+- [Limitations](#limitations)
+- [Data Source](#data-source)
+
+---
+
+## Overview
+
+Airports are nodes and flight routes are edges. Some airports are busy hubs,
+while others are quiet but critical bridges between regions. This project
+compares different ways of measuring importance and tests what happens to
+global connectivity when the most important airports are removed.
+
+Highlights:
+
+- **Custom PageRank** implemented with NumPy power iteration and validated
+  against NetworkX.
+- **Disruption simulation** comparing random failures with targeted removals.
+- **Interactive dashboard** (Streamlit) for exploring closures.
+
+## Key Questions
+
+1. Do the busiest airports (by number of routes) match the most *critical*
+   airports (by shortest-path betweenness)?
+2. How much of the network stays connected as top hubs are removed?
+3. Is the network more vulnerable to targeted closures than to random ones?
+
+## Tech Stack
+
+| Purpose | Tools |
+|---|---|
+| Data wrangling | pandas, NumPy |
+| Graph analysis | NetworkX, SciPy (sparse matrices) |
+| Visualization | Matplotlib, Plotly |
+| App & deployment | Streamlit, Streamlit Community Cloud |
+| Testing | pytest |
+
+## Project Structure
+
+```
+airline-network-resilience/
+├── data/
+│   ├── raw/              # Original OpenFlights files (not modified)
+│   └── processed/        # Cleaned data
+├── src/
+│   ├── load_data.py      # Parse and clean OpenFlights files
+│   ├── build_graph.py    # Construct the airport graph
+│   ├── centrality.py     # Degree and betweenness rankings
+│   ├── pagerank.py       # From-scratch NumPy PageRank
+│   ├── simulate.py       # Airport-removal simulation
+│   └── config.py         # Parameters (damping, seeds, sample sizes)
+├── tests/                # pytest suite (toy graphs and validation)
+├── artifacts/            # Precomputed results used by the app
+├── figures/              # Saved charts
+├── notebooks/
+│   └── analysis.ipynb    # Report: question → method → results
+├── app.py                # Streamlit dashboard
+├── requirements.txt
+├── CLAUDE.md             # Rules for AI coding agents
+└── README.md
+```
+
+## Getting Started
+
+```bash
+# Clone the repository
+git clone https://github.com/<your-username>/airline-network-resilience.git
+cd airline-network-resilience
+
+# Create a virtual environment and install dependencies
+python -m venv .venv
+source .venv/bin/activate        # On Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+
+# Run the tests
+pytest
+
+# Launch the dashboard
+streamlit run app.py
+```
+
+## Methodology
+
+**Graph construction.** Routes are loaded from OpenFlights, unmatched and
+duplicate routes are handled and logged, and the graph is built with
+airports as nodes. *(Directed vs. undirected choice: TODO — document.)*
+
+**Importance measures.**
+
+- **Degree:** number of direct routes; measures how busy an airport is.
+- **Betweenness centrality:** how often an airport lies on shortest paths
+  between others; identifies bridges.
+- **PageRank:** an airport is important if it connects to other important
+  airports. Implemented from scratch as power iteration on a NumPy
+  transition matrix, with explicit handling of dangling nodes.
+
+**Disruption simulation.** Airports are removed one at a time under four
+strategies (random, degree, PageRank, betweenness). After each removal the
+simulation records:
+
+- **Largest connected component (LCC):** fraction of airports still in the
+  biggest connected group.
+- **Average shortest path / global efficiency:** how many flights a typical
+  trip takes, or how efficiently the network still connects airports.
+
+Random removal is averaged over multiple seeded runs.
+
+## Results
+
+> Results will be added once measured. Every number here will be produced by
+> code in this repository.
+
+- **Top airports by each metric:** TODO
+- **Where the metrics disagree:** TODO
+- **Collapse curves:** TODO (figure)
+- **Headline finding:** TODO
+- **PageRank validation:** max difference from NetworkX = TODO
+
+🔗 **Live app:** TODO
+
+## Roadmap
+
+### Week 1 — Data, graph, and PageRank
+
+- [ ] **Day 1:** Set up repo, environment, folder structure, and `CLAUDE.md`; download OpenFlights data and record source and date
+- [ ] **Day 2:** Write the loader; handle `\N` missing values; log row counts
+- [ ] **Day 3:** Clean routes; match airports; handle duplicates and codeshares; log dropped rows
+- [ ] **Day 4:** Build the graph; document directed vs. undirected; write construction tests
+- [ ] **Day 5:** Implement NumPy PageRank on toy graphs; match NetworkX within tolerance
+- [ ] **Day 6:** Run PageRank on the full network; record convergence; save convergence plot
+- [ ] **Day 7:** Buffer — clean code, add docstrings, write edge-case tests
+
+### Week 2 — Analysis, simulation, and report
+
+- [ ] **Day 8:** Compute degree and betweenness (sampled if needed); build top-20 comparison table
+- [ ] **Day 9:** Create world map of airports sized by importance
+- [ ] **Day 10:** Write the disruption simulation; test it on toy graphs
+- [ ] **Day 11:** Run all four removal strategies; save results to `artifacts/`
+- [ ] **Day 12:** Plot collapse curves and before-and-after disconnection map
+- [ ] **Day 13:** Write the notebook report with measured findings and limitations
+- [ ] **Day 14:** Buffer — polish, draft README results, review changes
+
+### Week 3 — Deployment
+
+- [ ] **Days 15–17:** Build Streamlit app on precomputed artifacts
+- [ ] **Days 18–19:** Deploy to Streamlit Community Cloud
+- [ ] **Days 20–21:** Finalize README with live link and measured findings
+
+### Possible extension
+
+- [ ] Distance preservers: find the smallest set of routes that keeps key
+      trips exactly as short as in the full network
+
+## Limitations
+
+- The OpenFlights route data is a **historical snapshot** and does not
+  reflect today's airline network.
+- Routes are unweighted by passenger volume or frequency, so a minor route
+  counts the same as a major one.
+- Betweenness may be computed by sampling for speed; any approximation is
+  noted on the relevant charts.
+- This is an analytical exercise, not operational or safety guidance.
+
+## Data Source
+
+Airport and route data from [OpenFlights](https://openflights.org/data.html).
+See the OpenFlights site for license and attribution terms.
+
+---
+
+*Built as a data analysis portfolio project.*
