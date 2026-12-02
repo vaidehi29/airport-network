@@ -8,9 +8,9 @@ PageRank), and simulates airport closures to measure how quickly the network
 breaks apart.
 
 > **Status:** 🚧 In progress — Week 1 complete (data, cleaning, graph,
-> validated PageRank); Days 8–11 complete (degree vs. betweenness vs.
-> PageRank comparison, importance map, closure simulation run on the full
-> network). Remaining findings will be filled in with measured results
+> validated PageRank); Days 8–12 complete (degree vs. betweenness vs.
+> PageRank comparison, importance map, closure simulation, collapse curves
+> and disconnection map). Remaining findings will be filled in with measured results
 > as the analysis is completed.
 
 ---
@@ -81,6 +81,7 @@ airport-network/
 │   ├── plot_map.py       # World map of airports sized by importance
 │   ├── simulate.py       # Airport-closure simulation and damage measures
 │   ├── run_simulation.py # All closure strategies on the full network
+│   ├── plot_simulation.py # Collapse curves and disconnection map
 │   ├── logging_setup.py  # UTF-8 log output
 │   └── config.py         # Parameters (damping, seeds, sample sizes)
 ├── tests/                # pytest suite (toy graphs and validation)
@@ -140,8 +141,10 @@ error. Each step can also be run on its own:
 | 6. Map | `python -m src.plot_map` | `figures/importance_map.png`, `figures/importance_map.html` |
 | 7. Simulation (~23 min) | `python -m src.run_simulation` | `artifacts/simulation_*.{csv,json}` |
 
+| 8. Simulation figures | `python -m src.plot_simulation` | `figures/collapse_curves.png`, `figures/disconnection_map.png` |
+
 `python -m src.pipeline --skip-simulation` skips step 7 and keeps the
-saved simulation results.
+saved simulation results; step 8 still redraws the figures from them.
 
 Raw files are not committed. `data/raw/MANIFEST.json` records their source
 URLs and SHA-256 checksums, and `pytest` fails if a re-download differs.
@@ -316,7 +319,26 @@ Closing orders:
     by 500 closures (2.3% vs. 3.4%). *Hypothesized:* re-ranking spends
     closures on airports that stay well connected locally instead of
     cutting regional links.
-- **Collapse curves:** TODO (figure, Day 12)
+- **Collapse curves** (Measured, `python -m src.plot_simulation`). Every
+  targeted strategy falls far below the grey band of 20 random runs; the
+  dots on the dashed line mark where each strategy first leaves under 50%
+  of airports connected.
+
+  ![Collapse curves](figures/collapse_curves.png)
+
+- **Where the damage lands** (Measured): after 202 closures, the point
+  where the betweenness strategy first leaves under 50% connected:
+  - **Random** (seed 47, the run closest to the median of 20): 90.7% of
+    airports still connected; 100 cut off in 65 small groups (largest 9);
+    49 left with no routes.
+  - **Betweenness:** 49.8% connected; **1,437 cut off in 881 separate
+    groups (largest 39); 710 left with no routes at all**, because every
+    airport they flew to was closed.
+  - So targeted closures do not split the world into a few large regions;
+    they strand hundreds of small airports that depended on a handful of
+    hubs.
+
+  ![Disconnection map](figures/disconnection_map.png)
 - **Headline finding:** TODO
 - **PageRank validation:** max difference from NetworkX on the full network
   = 1.7 × 10⁻¹⁸; top 20 airports in identical order (Measured,
@@ -342,7 +364,7 @@ Closing orders:
 - [x] **Day 9:** Create world map of airports sized by importance (static PNG + interactive HTML)
 - [x] **Day 10:** Write the disruption simulation; test it on toy graphs
 - [x] **Day 11:** Run all four removal strategies; save results to `artifacts/`
-- [ ] **Day 12:** Plot collapse curves and before-and-after disconnection map
+- [x] **Day 12:** Plot collapse curves and before-and-after disconnection map
 - [ ] **Day 13:** Write the notebook report with measured findings and limitations
 - [ ] **Day 14:** Buffer — polish, draft README results, review changes
 
