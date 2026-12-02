@@ -8,8 +8,9 @@ PageRank), and simulates airport closures to measure how quickly the network
 breaks apart.
 
 > **Status:** 🚧 In progress — Week 1 complete (data, cleaning, graph,
-> validated PageRank). Findings below will be filled in with measured
-> results as the analysis is completed.
+> validated PageRank); Day 8 complete (degree vs. betweenness vs. PageRank
+> comparison). Remaining findings will be filled in with measured results
+> as the analysis is completed.
 
 ---
 
@@ -75,7 +76,7 @@ airport-network/
 │   ├── build_graph.py    # Construct the airport graph
 │   ├── pagerank.py       # From-scratch NumPy/SciPy PageRank
 │   ├── run_pagerank.py   # Full-network PageRank, validation, chart
-│   ├── centrality.py     # Degree and betweenness rankings (Week 2)
+│   ├── centrality.py     # Degree and betweenness rankings, top-20 comparison
 │   ├── simulate.py       # Airport-removal simulation (Week 2)
 │   ├── logging_setup.py  # UTF-8 log output
 │   └── config.py         # Parameters (damping, seeds, sample sizes)
@@ -132,6 +133,7 @@ error. Each step can also be run on its own:
 | 2. Clean | `python -m src.clean_data` | `data/processed/*_clean.csv`, `artifacts/cleaning_report.json` |
 | 3. Build graph | `python -m src.build_graph` | `artifacts/graph_summary.json`, `data/processed/airports_without_routes.csv` |
 | 4. PageRank | `python -m src.run_pagerank` | `artifacts/pagerank_*.{csv,json}`, `figures/pagerank_convergence.png` |
+| 5. Centrality | `python -m src.centrality` | `artifacts/centrality_*.{csv,json}`, `artifacts/top20_comparison.csv` |
 
 Raw files are not committed. `data/raw/MANIFEST.json` records their source
 URLs and SHA-256 checksums, and `pytest` fails if a re-download differs.
@@ -175,9 +177,18 @@ airports as nodes (`python -m src.build_graph`).
 
 **Importance measures.**
 
-- **Degree:** number of direct routes; measures how busy an airport is.
+- **Degree:** number of distinct airports reachable by a direct route
+  (undirected view); measures how busy an airport is. It counts
+  neighbouring airports, not airlines or flights.
 - **Betweenness centrality:** how often an airport lies on shortest paths
-  between others; identifies bridges.
+  between others; identifies bridges. Computed **exactly** with NetworkX on
+  the undirected, unweighted view (path length = flight legs), normalized
+  to the share of airport pairs whose shortest paths pass through it. No
+  sampling was needed: it takes about 22 s on the full network (Measured,
+  `python -m src.centrality`).
+- **Ranks** are 1 = most important, with ties broken by airport ID so the
+  output is identical on every run. Degree has many ties (median degree
+  is 3), so order within a tie carries no meaning.
 - **PageRank:** an airport is important if it connects to other important
   airports. Implemented from scratch (`src/pagerank.py`) as power iteration
   on a sparse SciPy transition matrix, run on the directed graph with
@@ -206,8 +217,37 @@ Random removal is averaged over multiple seeded runs.
 > Results will be added once measured. Every number here will be produced by
 > code in this repository.
 
-- **Top airports by each metric:** TODO
-- **Where the metrics disagree:** TODO
+- **Top airports by each metric** (Measured, [`artifacts/top20_comparison.csv`](artifacts/top20_comparison.csv);
+  all airports in [`artifacts/centrality_scores.csv`](artifacts/centrality_scores.csv)):
+
+  | # | Degree | Betweenness | PageRank |
+  |---:|---|---|---|
+  | 1 | AMS | CDG | ATL |
+  | 2 | FRA | LAX | ISL |
+  | 3 | CDG | ANC | ORD |
+  | 4 | ISL | DXB | DEN |
+  | 5 | ATL | FRA | DFW |
+  | 6 | ORD | AMS | DME |
+  | 7 | PEK | PEK | CDG |
+  | 8 | MUC | ORD | FRA |
+  | 9 | DME | ISL | PEK |
+  | 10 | DFW | YYZ | AMS |
+
+- **Where the metrics disagree** (Measured, [`artifacts/centrality_summary.json`](artifacts/centrality_summary.json)):
+  - Only **10 of the top 20** airports by degree are also in the top 20
+    by betweenness. Degree and PageRank share 14; betweenness and
+    PageRank share 13.
+  - **Bridge airports** rank in the top 20 by betweenness but not by
+    degree. The strongest case is **Anchorage (ANC)**: #3 by betweenness
+    with only 34 routes (#290 by degree). Others: LAX (#2 vs. #25),
+    YYZ, GRU, NRT, SYD, SEA, BNE (#16 vs. #147), SIN, YUL.
+    *Hypothesized:* these airports are the main link between a regional
+    network (Alaska, Australia, South America) and the rest of the world.
+  - Across all 3,264 airports the rankings are still broadly similar
+    (Spearman: degree–betweenness 0.82, degree–PageRank 0.87,
+    betweenness–PageRank 0.81). Note that 1,516 airports have zero
+    betweenness, and these ties affect the correlation, so the top-20
+    overlap is the more informative number.
 - **Collapse curves:** TODO (figure)
 - **Headline finding:** TODO
 - **PageRank validation:** max difference from NetworkX on the full network
@@ -230,7 +270,7 @@ Random removal is averaged over multiple seeded runs.
 
 ### Week 2 — Analysis, simulation, and report
 
-- [ ] **Day 8:** Compute degree and betweenness (sampled if needed); build top-20 comparison table
+- [x] **Day 8:** Compute degree and betweenness (exact, no sampling needed); build top-20 comparison table
 - [ ] **Day 9:** Create world map of airports sized by importance
 - [ ] **Day 10:** Write the disruption simulation; test it on toy graphs
 - [ ] **Day 11:** Run all four removal strategies; save results to `artifacts/`
@@ -255,8 +295,11 @@ Random removal is averaged over multiple seeded runs.
   reflect today's airline network.
 - Routes are unweighted by passenger volume or frequency, so a minor route
   counts the same as a major one.
-- Betweenness may be computed by sampling for speed; any approximation is
-  noted on the relevant charts.
+- Betweenness for the rankings is exact. If the closure simulation
+  (Day 11) recomputes it after each removal, it may need sampling for speed;
+  any approximation will be noted on the relevant charts.
+- Shortest paths count flight legs only, not distance, so a long-haul
+  bridge like Anchorage counts the same as a short hop.
 - This is an analytical exercise, not operational or safety guidance.
 
 ## Data Source

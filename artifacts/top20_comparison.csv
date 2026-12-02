@@ -1,0 +1,21 @@
+position,degree_iata,degree_name,degree_score,betweenness_iata,betweenness_name,betweenness_score,pagerank_iata,pagerank_name,pagerank_score
+1,AMS,Amsterdam Airport Schiphol,248,CDG,Charles de Gaulle International Airport,0.06335839522307114,ATL,Hartsfield Jackson Atlanta International Airport,0.004866427253135043
+2,FRA,Frankfurt am Main Airport,244,LAX,Los Angeles International Airport,0.05969026242661525,ISL,Atatürk International Airport,0.004533440261170261
+3,CDG,Charles de Gaulle International Airport,240,ANC,Ted Stevens Anchorage International Airport,0.05758016081146454,ORD,Chicago O'Hare International Airport,0.004459587821960983
+4,ISL,Atatürk International Airport,235,DXB,Dubai International Airport,0.05652621826615482,DEN,Denver International Airport,0.004372804876330644
+5,ATL,Hartsfield Jackson Atlanta International Airport,217,FRA,Frankfurt am Main Airport,0.05211554838025083,DFW,Dallas Fort Worth International Airport,0.004357996104629224
+6,ORD,Chicago O'Hare International Airport,206,AMS,Amsterdam Airport Schiphol,0.050682996719795446,DME,Domodedovo International Airport,0.004283245593402798
+7,PEK,Beijing Capital International Airport,205,PEK,Beijing Capital International Airport,0.05015389218071885,CDG,Charles de Gaulle International Airport,0.004113699470523142
+8,MUC,Munich Airport,192,ORD,Chicago O'Hare International Airport,0.045898670668604015,FRA,Frankfurt am Main Airport,0.003993283964271496
+9,DME,Domodedovo International Airport,190,ISL,Atatürk International Airport,0.044679740383144616,PEK,Beijing Capital International Airport,0.003934764628139309
+10,DFW,Dallas Fort Worth International Airport,188,YYZ,Lester B. Pearson International Airport,0.04376098406979366,AMS,Amsterdam Airport Schiphol,0.0037856712141745444
+11,DXB,Dubai International Airport,187,GRU,Guarulhos - Governador André Franco Montoro International Airport,0.04206654835858833,DXB,Dubai International Airport,0.0037553124459665964
+12,LHR,London Heathrow Airport,172,LHR,London Heathrow Airport,0.03789562480426119,IAH,George Bush Intercontinental Houston Airport,0.0036677900176057517
+13,IAH,George Bush Intercontinental Houston Airport,169,NRT,Narita International Airport,0.03538937969468395,LAX,Los Angeles International Airport,0.003421985546683823
+14,DEN,Denver International Airport,169,SYD,Sydney Kingsford Smith International Airport,0.03427321172919979,SYD,Sydney Kingsford Smith International Airport,0.003297133717761564
+15,LGW,London Gatwick Airport,165,SEA,Seattle Tacoma International Airport,0.03309381310115293,YYZ,Lester B. Pearson International Airport,0.0031616974936145353
+16,BCN,Barcelona International Airport,163,BNE,Brisbane International Airport,0.03182944202756751,JFK,John F Kennedy International Airport,0.0031472533045052106
+17,FCO,Leonardo da Vinci–Fiumicino Airport,162,SIN,Singapore Changi Airport,0.030684768751715323,BOG,El Dorado International Airport,0.0030153711941001632
+18,JFK,John F Kennedy International Airport,162,DME,Domodedovo International Airport,0.030459522432220502,LHR,London Heathrow Airport,0.003009560259214952
+19,MAD,Adolfo Suárez Madrid–Barajas Airport,159,YUL,Montreal / Pierre Elliott Trudeau International Airport,0.02951243983979336,MSP,Minneapolis-St Paul International/Wold-Chamberlain Airport,0.002999173301098669
+20,BRU,Brussels Airport,153,ATL,Hartsfield Jackson Atlanta International Airport,0.029474734739461928,PVG,Shanghai Pudong International Airport,0.0029763706466020413

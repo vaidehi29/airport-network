@@ -41,3 +41,13 @@ PAGERANK_MAX_ITER = 100
 # must appear in the same order.
 PAGERANK_VALIDATION_ATOL = 1e-8
 PAGERANK_VALIDATION_TOP_K = 20
+
+# Centrality comparison (Day 8).
+# Number of top airports shown per metric in the comparison table.
+CENTRALITY_TOP_N = 20
+# Betweenness sample size: None = exact (every airport is a path source).
+# Exact took ~22 s on the full network on Day 8 (Measured), so no sampling
+# is needed. If set to an integer k, betweenness is approximated from k
+# sampled sources with BETWEENNESS_SEED, and outputs must say so (APPROX).
+BETWEENNESS_K = None
+BETWEENNESS_SEED = RANDOM_SEED

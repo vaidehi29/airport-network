@@ -6,7 +6,7 @@ INPUTS    : OpenFlights URLs (src.config); raw files if already downloaded
 OUTPUTS   : Everything the individual steps write (data/processed/,
             artifacts/, figures/)
 DEPENDS ON: src.download_data, src.clean_data, src.build_graph,
-            src.run_pagerank
+            src.run_pagerank, src.centrality
 WHY       : Reproducibility: anyone can regenerate all results from raw data
             without knowing the order of the steps.
 
@@ -19,6 +19,7 @@ Steps (each can also be run alone with `python -m src.<module>`):
     2. clean_data     data/processed/*_clean.csv, artifacts/cleaning_report.json
     3. build_graph    artifacts/graph_summary.json, airports_without_routes.csv
     4. run_pagerank   artifacts/pagerank_*.{csv,json}, figures/pagerank_convergence.png
+    5. centrality     artifacts/centrality_*.{csv,json}, artifacts/top20_comparison.csv
 """
 
 from __future__ import annotations
@@ -27,7 +28,7 @@ import argparse
 import logging
 import time
 
-from src import build_graph, clean_data, download_data, run_pagerank
+from src import build_graph, centrality, clean_data, download_data, run_pagerank
 from src.logging_setup import configure_logging
 
 logger = logging.getLogger(__name__)
@@ -40,6 +41,7 @@ def run(force_download: bool = False) -> None:
         ("clean_data", clean_data.main),
         ("build_graph", build_graph.main),
         ("run_pagerank", run_pagerank.main),
+        ("centrality", centrality.main),
     ]
     for i, (name, step) in enumerate(steps, start=1):
         logger.info("\n=== [%d/%d] %s ===", i, len(steps), name)
