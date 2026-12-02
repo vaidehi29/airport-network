@@ -189,12 +189,14 @@ def simulate(
     seed: int | None = None,
     efficiency_sources: int | None = None,
     efficiency_seed: int | None = None,
+    extra_checkpoints=(),
 ) -> SimulationResult:
     """Close `n_remove` airports in order and record the damage.
 
     The input graphs are not modified (copies are used). LCC is recorded
     after every closure; efficiency at step 0, every `checkpoint_every`
-    closures, and at the final step.
+    closures, at the final step, and at any `extra_checkpoints` (closure
+    counts, e.g. 1% of the airports, that are not multiples of the spacing).
     """
     if strategy not in STRATEGIES:
         raise ValueError(f"unknown strategy {strategy!r}; use one of {STRATEGIES}")
@@ -209,6 +211,7 @@ def simulate(
         raise ValueError(f"n_remove must be between 0 and {n_original}")
     if checkpoint_every < 1:
         raise ValueError("checkpoint_every must be at least 1")
+    extra = {int(c) for c in extra_checkpoints if 0 < int(c) <= n_remove}
 
     G = G.copy()
     U = U.copy()
@@ -232,7 +235,7 @@ def simulate(
         steps.append({"n_removed": i, "removed_id": victim,
                       "lcc_fraction": lcc_fraction(U, n_original),
                       "components": nx.number_connected_components(U)})
-        if i % checkpoint_every == 0 or i == n_remove:
+        if i % checkpoint_every == 0 or i == n_remove or i in extra:
             efficiency.append({"n_removed": i, "efficiency": eff()})
 
     steps_df = pd.DataFrame(steps)

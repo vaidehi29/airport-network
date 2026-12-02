@@ -150,6 +150,8 @@ def test_checkpoints_include_start_every_k_and_end():
     G, U = _pair(nx.barabasi_albert_graph(60, 2, seed=4))
     r = simulate(G, U, "degree", n_remove=25, checkpoint_every=10)
     assert r.efficiency["n_removed"].tolist() == [0, 10, 20, 25]
+    r2 = simulate(G, U, "degree", n_remove=25, checkpoint_every=10, extra_checkpoints=[3, 20, 99])
+    assert r2.efficiency["n_removed"].tolist() == [0, 3, 10, 20, 25]   # 99 > n_remove ignored
     assert r.steps["n_removed"].tolist() == list(range(26))
     # Damage never reverses: both measures are non-increasing.
     assert np.all(np.diff(r.steps["lcc_fraction"]) <= 1e-12)

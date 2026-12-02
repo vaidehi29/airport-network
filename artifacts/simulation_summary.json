@@ -1,0 +1,332 @@
+{
+  "nodes": 3264,
+  "undirected_edges": 18965,
+  "graph": "undirected view; PageRank ranking on the directed graph",
+  "normalization": "LCC and efficiency divided by the original airport count",
+  "max_removals": 500,
+  "checkpoint_every": 10,
+  "efficiency_method": "exact",
+  "efficiency_sources": null,
+  "lcc_threshold": 0.5,
+  "report_counts": {
+    "1%": 33,
+    "5%": 163,
+    "10%": 326
+  },
+  "targeted_runs": [
+    "degree_static",
+    "betweenness_static",
+    "pagerank_static",
+    "degree_adaptive"
+  ],
+  "random_seeds": [
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61
+  ],
+  "intact": {
+    "lcc_fraction": 0.9920343137254902,
+    "efficiency": 0.2702760041055755
+  },
+  "targeted": {
+    "degree_static": {
+      "closures_to_lcc_below_threshold": 260,
+      "at": {
+        "1%": {
+          "n_removed": 33,
+          "lcc_fraction": 0.9451593137254902,
+          "efficiency": 0.22211621613090965
+        },
+        "5%": {
+          "n_removed": 163,
+          "lcc_fraction": 0.7607230392156863,
+          "efficiency": 0.09714611157356136
+        },
+        "10%": {
+          "n_removed": 326,
+          "lcc_fraction": 0.13909313725490197,
+          "efficiency": 0.007798179583737016
+        }
+      },
+      "final": {
+        "n_removed": 500,
+        "lcc_fraction": 0.03431372549019608,
+        "efficiency": 0.0011892286748743275
+      },
+      "first_10_closed": [
+        "AMS",
+        "FRA",
+        "CDG",
+        "ISL",
+        "ATL",
+        "ORD",
+        "PEK",
+        "MUC",
+        "DME",
+        "DFW"
+      ]
+    },
+    "betweenness_static": {
+      "closures_to_lcc_below_threshold": 202,
+      "at": {
+        "1%": {
+          "n_removed": 33,
+          "lcc_fraction": 0.890625,
+          "efficiency": 0.19799583521577943
+        },
+        "5%": {
+          "n_removed": 163,
+          "lcc_fraction": 0.5661764705882353,
+          "efficiency": 0.059169361801589965
+        },
+        "10%": {
+          "n_removed": 326,
+          "lcc_fraction": 0.19301470588235295,
+          "efficiency": 0.012737416919054213
+        }
+      },
+      "final": {
+        "n_removed": 500,
+        "lcc_fraction": 0.12377450980392157,
+        "efficiency": 0.006337474339532847
+      },
+      "first_10_closed": [
+        "CDG",
+        "LAX",
+        "ANC",
+        "DXB",
+        "FRA",
+        "AMS",
+        "PEK",
+        "ORD",
+        "ISL",
+        "YYZ"
+      ]
+    },
+    "pagerank_static": {
+      "closures_to_lcc_below_threshold": 235,
+      "at": {
+        "1%": {
+          "n_removed": 33,
+          "lcc_fraction": 0.9276960784313726,
+          "efficiency": 0.21175398524434227
+        },
+        "5%": {
+          "n_removed": 163,
+          "lcc_fraction": 0.6400122549019608,
+          "efficiency": 0.06521781400987009
+        },
+        "10%": {
+          "n_removed": 326,
+          "lcc_fraction": 0.18474264705882354,
+          "efficiency": 0.007800612488874257
+        }
+      },
+      "final": {
+        "n_removed": 500,
+        "lcc_fraction": 0.05759803921568627,
+        "efficiency": 0.0010029133921900552
+      },
+      "first_10_closed": [
+        "ATL",
+        "ISL",
+        "ORD",
+        "DEN",
+        "DFW",
+        "DME",
+        "CDG",
+        "FRA",
+        "PEK",
+        "AMS"
+      ]
+    },
+    "degree_adaptive": {
+      "closures_to_lcc_below_threshold": 269,
+      "at": {
+        "1%": {
+          "n_removed": 33,
+          "lcc_fraction": 0.9451593137254902,
+          "efficiency": 0.22211621613090965
+        },
+        "5%": {
+          "n_removed": 163,
+          "lcc_fraction": 0.7337622549019608,
+          "efficiency": 0.08809874653623705
+        },
+        "10%": {
+          "n_removed": 326,
+          "lcc_fraction": 0.26838235294117646,
+          "efficiency": 0.009276107167946903
+        }
+      },
+      "final": {
+        "n_removed": 500,
+        "lcc_fraction": 0.023284313725490197,
+        "efficiency": 0.0005111986278100394
+      },
+      "first_10_closed": [
+        "AMS",
+        "FRA",
+        "CDG",
+        "ISL",
+        "ATL",
+        "PEK",
+        "ORD",
+        "DME",
+        "MUC",
+        "DFW"
+      ]
+    }
+  },
+  "random": {
+    "runs": 20,
+    "seeds": [
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61
+    ],
+    "closures_to_lcc_below_threshold_per_seed": {
+      "42": null,
+      "43": null,
+      "44": null,
+      "45": null,
+      "46": null,
+      "47": null,
+      "48": null,
+      "49": null,
+      "50": null,
+      "51": null,
+      "52": null,
+      "53": null,
+      "54": null,
+      "55": null,
+      "56": null,
+      "57": null,
+      "58": null,
+      "59": null,
+      "60": null,
+      "61": null
+    },
+    "runs_never_below_threshold": 20,
+    "at": {
+      "1%": {
+        "n_removed": 33,
+        "lcc_fraction": {
+          "mean": 0.9767616421568628,
+          "min": 0.9699754901960784,
+          "max": 0.9816176470588235
+        },
+        "efficiency": {
+          "mean": 0.26205351560901013,
+          "min": 0.25702724620600914,
+          "max": 0.26458438379577354
+        }
+      },
+      "5%": {
+        "n_removed": 163,
+        "lcc_fraction": {
+          "mean": 0.9202971813725492,
+          "min": 0.8943014705882353,
+          "max": 0.9368872549019608
+        },
+        "efficiency": {
+          "mean": 0.23243068512147955,
+          "min": 0.22298110924908884,
+          "max": 0.24098305833058
+        }
+      },
+      "10%": {
+        "n_removed": 326,
+        "lcc_fraction": {
+          "mean": 0.8536917892156861,
+          "min": 0.8229166666666666,
+          "max": 0.8780637254901961
+        },
+        "efficiency": {
+          "mean": 0.19994828042713006,
+          "min": 0.18904140814440792,
+          "max": 0.21084705618765365
+        }
+      }
+    },
+    "final": {
+      "lcc_fraction": {
+        "mean": 0.7810355392156862,
+        "min": 0.7549019607843137,
+        "max": 0.8069852941176471
+      },
+      "efficiency": {
+        "mean": 0.16804515664922448,
+        "min": 0.1557666626695658,
+        "max": 0.17855712248656588
+      }
+    }
+  },
+  "runtime_seconds": {
+    "total": 1402.7,
+    "per_run": {
+      "degree_static": 51.9,
+      "betweenness_static": 101.1,
+      "pagerank_static": 47.6,
+      "degree_adaptive": 54.7,
+      "random_seed42": 68.8,
+      "random_seed43": 54.4,
+      "random_seed44": 53.6,
+      "random_seed45": 55.6,
+      "random_seed46": 54.4,
+      "random_seed47": 54.4,
+      "random_seed48": 53.6,
+      "random_seed49": 51.4,
+      "random_seed50": 53.8,
+      "random_seed51": 55.9,
+      "random_seed52": 52.5,
+      "random_seed53": 54.0,
+      "random_seed54": 53.3,
+      "random_seed55": 53.9,
+      "random_seed56": 57.3,
+      "random_seed57": 61.0,
+      "random_seed58": 66.1,
+      "random_seed59": 65.6,
+      "random_seed60": 64.1,
+      "random_seed61": 63.6
+    }
+  },
+  "input_sha256": {
+    "airports.dat": "9387cdb38df5bd664da823f8ccb69fdd9b33a1888f5b7cca09c34a3cd9ff59f9",
+    "routes.dat": "bd373706238134f619c624c606dccc74c05c2582a977c489c81de501735f2390"
+  }
+}

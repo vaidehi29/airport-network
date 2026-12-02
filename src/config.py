@@ -63,6 +63,20 @@ SIM_RANDOM_BASE_SEED = RANDOM_SEED
 # sampled origins per checkpoint (APPROX), seeded by SIM_EFFICIENCY_SEED.
 SIM_EFFICIENCY_SOURCES = None
 SIM_EFFICIENCY_SEED = RANDOM_SEED
-# TODO: set on Day 11 from the measured runtime and how fast the network breaks.
-SIM_MAX_REMOVALS = None          # number of airports closed per run
-SIM_CHECKPOINT_EVERY = None      # efficiency measured every this many closures
+# Set on Day 11: a probe showed every targeted strategy leaves under 13% of
+# airports in the largest group by 500 closures while random leaves ~78%
+# (Measured), so 500 shows the full collapse on one shared axis.
+SIM_MAX_REMOVALS = 500           # number of airports closed per run (~15%)
+SIM_CHECKPOINT_EVERY = 10        # efficiency measured every this many closures
+# Targeted runs: (strategy, mode). Betweenness is static only (adaptive
+# would cost ~22 s per closure).
+SIM_TARGETED_RUNS = [
+    ("degree", "static"),
+    ("betweenness", "static"),
+    ("pagerank", "static"),
+    ("degree", "adaptive"),
+]
+# Headline numbers: damage after closing these shares of the airports.
+SIM_REPORT_FRACTIONS = [0.01, 0.05, 0.10]
+# Headline number: closures needed to push the largest group below this.
+SIM_LCC_THRESHOLD = 0.5

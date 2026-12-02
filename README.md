@@ -8,9 +8,9 @@ PageRank), and simulates airport closures to measure how quickly the network
 breaks apart.
 
 > **Status:** 🚧 In progress — Week 1 complete (data, cleaning, graph,
-> validated PageRank); Days 8–10 complete (degree vs. betweenness vs.
-> PageRank comparison, importance map, simulation code tested on toy
-> graphs). Remaining findings will be filled in with measured results
+> validated PageRank); Days 8–11 complete (degree vs. betweenness vs.
+> PageRank comparison, importance map, closure simulation run on the full
+> network). Remaining findings will be filled in with measured results
 > as the analysis is completed.
 
 ---
@@ -80,6 +80,7 @@ airport-network/
 │   ├── centrality.py     # Degree and betweenness rankings, top-20 comparison
 │   ├── plot_map.py       # World map of airports sized by importance
 │   ├── simulate.py       # Airport-closure simulation and damage measures
+│   ├── run_simulation.py # All closure strategies on the full network
 │   ├── logging_setup.py  # UTF-8 log output
 │   └── config.py         # Parameters (damping, seeds, sample sizes)
 ├── tests/                # pytest suite (toy graphs and validation)
@@ -137,6 +138,10 @@ error. Each step can also be run on its own:
 | 4. PageRank | `python -m src.run_pagerank` | `artifacts/pagerank_*.{csv,json}`, `figures/pagerank_convergence.png` |
 | 5. Centrality | `python -m src.centrality` | `artifacts/centrality_*.{csv,json}`, `artifacts/top20_comparison.csv` |
 | 6. Map | `python -m src.plot_map` | `figures/importance_map.png`, `figures/importance_map.html` |
+| 7. Simulation (~23 min) | `python -m src.run_simulation` | `artifacts/simulation_*.{csv,json}` |
+
+`python -m src.pipeline --skip-simulation` skips step 7 and keeps the
+saved simulation results.
 
 Raw files are not committed. `data/raw/MANIFEST.json` records their source
 URLs and SHA-256 checksums, and `pytest` fails if a re-download differs.
@@ -229,8 +234,10 @@ Closing orders:
   order (all four strategies).
 - **Adaptive:** the remaining airports are re-ranked after every closure.
   Used for degree only; adaptive betweenness would take ~22 s per closure.
-- **Random:** 20 runs with recorded seeds; charts will show the average
+- **Random:** 20 runs with recorded seeds (42–61); charts show the average
   and the spread.
+- Each run closes **500 airports** (15%); efficiency is measured every 10
+  closures and exactly at 1%, 5%, and 10% of airports (33, 163, 326).
 - Ties are broken by airport ID, so every run is reproducible.
 
 ## Results
@@ -279,7 +286,37 @@ Closing orders:
   (download and open in a browser).
 
   ![Airports sized by degree and by betweenness](figures/importance_map.png)
-- **Collapse curves:** TODO (figure)
+- **Closure simulation** (Measured, `python -m src.run_simulation`;
+  [`artifacts/simulation_summary.json`](artifacts/simulation_summary.json)).
+  Share of all 3,264 airports still in the largest connected group, and
+  global efficiency as % of the intact network (0.2703):
+
+  | Strategy | Closures until under 50% connected | After 33 closed (1%) | After 163 closed (5%) | After 326 closed (10%) |
+  |---|---:|---:|---:|---:|
+  | Betweenness | **202** | 89.1% / 73.3% | **56.6% / 21.9%** | 19.3% / 4.7% |
+  | PageRank | 235 | 92.8% / 78.3% | 64.0% / 24.1% | 18.5% / 2.9% |
+  | Degree | 260 | 94.5% / 82.2% | 76.1% / 35.9% | **13.9% / 2.9%** |
+  | Degree, re-ranked | 269 | 94.5% / 82.2% | 73.4% / 32.6% | 26.8% / 3.4% |
+  | Random (mean of 20; lowest–highest) | never within 500 | 97.7% / 97.0% | 92.0% (89.4–93.7%) / 86.0% | 85.4% (82.3–87.8%) / 74.0% |
+
+  (Each cell: largest group / efficiency.)
+
+  - **Targeted closures are far more damaging than random ones.** Closing
+    the top 163 airports by betweenness (5%) left 56.6% of airports
+    connected and 21.9% of the intact efficiency; 163 random closures left
+    92.0% connected (lowest run 89.4%) and 86.0% efficiency. After 500
+    random closures, 78.1% of airports were still connected (75.5–80.7%).
+  - **Betweenness does the most damage early; degree catches up later.**
+    Betweenness pushes the network under 50% connected first (202 closures)
+    and is worst at 1% and 5%, but by 10% closing the busiest airports
+    leaves the smallest connected group (13.9% vs. 19.3%).
+  - **Re-ranking by degree did not help the attacker** in this range: it
+    needed 269 closures to break the network vs. 260 for the static
+    order, and left more connected at 10% (26.8% vs. 13.9%), though less
+    by 500 closures (2.3% vs. 3.4%). *Hypothesized:* re-ranking spends
+    closures on airports that stay well connected locally instead of
+    cutting regional links.
+- **Collapse curves:** TODO (figure, Day 12)
 - **Headline finding:** TODO
 - **PageRank validation:** max difference from NetworkX on the full network
   = 1.7 × 10⁻¹⁸; top 20 airports in identical order (Measured,
@@ -304,7 +341,7 @@ Closing orders:
 - [x] **Day 8:** Compute degree and betweenness (exact, no sampling needed); build top-20 comparison table
 - [x] **Day 9:** Create world map of airports sized by importance (static PNG + interactive HTML)
 - [x] **Day 10:** Write the disruption simulation; test it on toy graphs
-- [ ] **Day 11:** Run all four removal strategies; save results to `artifacts/`
+- [x] **Day 11:** Run all four removal strategies; save results to `artifacts/`
 - [ ] **Day 12:** Plot collapse curves and before-and-after disconnection map
 - [ ] **Day 13:** Write the notebook report with measured findings and limitations
 - [ ] **Day 14:** Buffer — polish, draft README results, review changes
