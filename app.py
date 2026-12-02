@@ -20,10 +20,11 @@ from app_pages.common import SNAPSHOT_NOTE
 st.set_page_config(page_title="Airline Network Resilience", page_icon="✈️", layout="wide")
 
 pages = [
-    st.Page("app_pages/overview.py", title="Overview", icon="🏠", default=True),
+    # Home page: the interactive "what if" page is the app's main attraction.
+    st.Page("app_pages/what_if.py", title="Close airports yourself", icon="🛑", default=True),
+    st.Page("app_pages/overview.py", title="Overview", icon="🏠"),
     st.Page("app_pages/rankings.py", title="Airport rankings", icon="🏆"),
     st.Page("app_pages/closures.py", title="Closure simulation", icon="📉"),
-    st.Page("app_pages/what_if.py", title="Close airports yourself", icon="🛑"),
 ]
 nav = st.navigation(pages)
 

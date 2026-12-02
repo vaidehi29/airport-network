@@ -35,6 +35,7 @@ def fresh_cache():
 @pytest.mark.skipif(not APP_AIRPORTS_PATH.exists(), reason="run the pipeline first")
 def test_overview_renders_measured_numbers():
     at = AppTest.from_file(APP, default_timeout=60).run()
+    at.switch_page("app_pages/overview.py").run()
     assert not at.exception
     assert not at.error
     labels = {m.label: m.value for m in at.metric}
@@ -86,9 +87,9 @@ def test_closures_page_strategy_toggles():
 
 @pytest.mark.skipif(not APP_AIRPORTS_PATH.exists(), reason="run the pipeline first")
 def test_what_if_page_responds_to_controls():
-    at = AppTest.from_file(APP, default_timeout=180).run()
-    at.switch_page("app_pages/what_if.py").run()
+    at = AppTest.from_file(APP, default_timeout=180).run()   # home page
     assert not at.exception and not at.error
+    assert at.title[0].value == "Close airports yourself"
     assert all(m.value not in ("", "nan", "None") for m in at.metric)
     at.slider(key="preset_n").set_value(202).run()
     assert not at.exception and not at.error

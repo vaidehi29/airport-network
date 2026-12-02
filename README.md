@@ -10,9 +10,9 @@ breaks apart.
 > **Status:** 🚧 Weeks 1–2 complete: data, graph, validated PageRank,
 > centrality comparison, closure simulation, figures, and the
 > [notebook report](notebooks/analysis.ipynb). Week 3 in progress: the
-> Streamlit app runs locally with Overview, Airport rankings, Closure
-> simulation, and "Close airports yourself" pages (Days 15–17); deployment
-> is next.
+> Streamlit app runs locally: it opens on "Close airports yourself",
+> with Overview, Airport rankings, and Closure simulation pages (Days
+> 15–17); deployment is next.
 
 **Headline finding (Measured):** closing the 202 airports with the highest
 betweenness (about 6% of the network) left fewer than half of all airports
@@ -156,7 +156,7 @@ pytest
 # Optional: packages to run the notebook report (and its test)
 pip install -r requirements-dev.txt
 
-# Launch the dashboard (Overview, rankings, closure simulation)
+# Launch the dashboard (opens on "Close airports yourself"; also Overview, rankings, closure simulation)
 streamlit run app.py
 ```
 
