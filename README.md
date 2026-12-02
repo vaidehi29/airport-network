@@ -8,10 +8,10 @@ PageRank), and simulates airport closures to measure how quickly the network
 breaks apart.
 
 > **Status:** 🚧 In progress — Week 1 complete (data, cleaning, graph,
-> validated PageRank); Days 8–12 complete (degree vs. betweenness vs.
-> PageRank comparison, importance map, closure simulation, collapse curves
-> and disconnection map). Remaining findings will be filled in with measured results
-> as the analysis is completed.
+> validated PageRank); Days 8–13 complete (degree vs. betweenness vs.
+> PageRank comparison, importance map, closure simulation, collapse curves,
+> disconnection map, and the [notebook report](notebooks/analysis.ipynb)).
+> Next: Day 14 polish, then the Streamlit app (Week 3).
 
 ---
 
@@ -91,6 +91,7 @@ airport-network/
 │   └── analysis.ipynb    # Report: question → method → results
 ├── app.py                # Streamlit dashboard
 ├── requirements.txt      # Pinned dependency versions
+├── requirements-dev.txt  # + Jupyter kernel and runner for the notebook
 ├── pytest.ini
 ├── CLAUDE.md             # Rules for AI coding agents
 └── README.md
@@ -121,6 +122,9 @@ python -m src.pipeline
 
 # Run the tests (includes a checksum check against the manifest)
 pytest
+
+# Optional: packages to run the notebook report (and its test)
+pip install -r requirements-dev.txt
 
 # Launch the dashboard (not built yet — Week 3)
 streamlit run app.py
@@ -245,6 +249,10 @@ Closing orders:
 
 ## Results
 
+📓 **Full report:** [`notebooks/analysis.ipynb`](notebooks/analysis.ipynb):
+question → data → method → results → limitations, with every number read
+from the saved results and checked against them in its last cell.
+
 > Results will be added once measured. Every number here will be produced by
 > code in this repository.
 
@@ -365,7 +373,7 @@ Closing orders:
 - [x] **Day 10:** Write the disruption simulation; test it on toy graphs
 - [x] **Day 11:** Run all four removal strategies; save results to `artifacts/`
 - [x] **Day 12:** Plot collapse curves and before-and-after disconnection map
-- [ ] **Day 13:** Write the notebook report with measured findings and limitations
+- [x] **Day 13:** Write the notebook report with measured findings and limitations
 - [ ] **Day 14:** Buffer — polish, draft README results, review changes
 
 ### Week 3 — Deployment
