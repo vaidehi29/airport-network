@@ -8,8 +8,8 @@ PageRank), and simulates airport closures to measure how quickly the network
 breaks apart.
 
 > **Status:** 🚧 In progress — Week 1 complete (data, cleaning, graph,
-> validated PageRank); Day 8 complete (degree vs. betweenness vs. PageRank
-> comparison). Remaining findings will be filled in with measured results
+> validated PageRank); Days 8–9 complete (degree vs. betweenness vs.
+> PageRank comparison and importance map). Remaining findings will be filled in with measured results
 > as the analysis is completed.
 
 ---
@@ -77,6 +77,7 @@ airport-network/
 │   ├── pagerank.py       # From-scratch NumPy/SciPy PageRank
 │   ├── run_pagerank.py   # Full-network PageRank, validation, chart
 │   ├── centrality.py     # Degree and betweenness rankings, top-20 comparison
+│   ├── plot_map.py       # World map of airports sized by importance
 │   ├── simulate.py       # Airport-removal simulation (Week 2)
 │   ├── logging_setup.py  # UTF-8 log output
 │   └── config.py         # Parameters (damping, seeds, sample sizes)
@@ -134,6 +135,7 @@ error. Each step can also be run on its own:
 | 3. Build graph | `python -m src.build_graph` | `artifacts/graph_summary.json`, `data/processed/airports_without_routes.csv` |
 | 4. PageRank | `python -m src.run_pagerank` | `artifacts/pagerank_*.{csv,json}`, `figures/pagerank_convergence.png` |
 | 5. Centrality | `python -m src.centrality` | `artifacts/centrality_*.{csv,json}`, `artifacts/top20_comparison.csv` |
+| 6. Map | `python -m src.plot_map` | `figures/importance_map.png`, `figures/importance_map.html` |
 
 Raw files are not committed. `data/raw/MANIFEST.json` records their source
 URLs and SHA-256 checksums, and `pytest` fails if a re-download differs.
@@ -248,6 +250,16 @@ Random removal is averaged over multiple seeded runs.
     betweenness–PageRank 0.81). Note that 1,516 airports have zero
     betweenness, and these ties affect the correlation, so the top-20
     overlap is the more informative number.
+
+- **Importance map** (Measured, `python -m src.plot_map`): every airport
+  at its location, marker area proportional to its score; the 10 bridge
+  airports are orange, outlined, and labelled. Anchorage is one of the
+  smallest marked dots on the degree map and one of the largest on the
+  betweenness map. An interactive version with all three measures and
+  hover details is in [`figures/importance_map.html`](figures/importance_map.html)
+  (download and open in a browser).
+
+  ![Airports sized by degree and by betweenness](figures/importance_map.png)
 - **Collapse curves:** TODO (figure)
 - **Headline finding:** TODO
 - **PageRank validation:** max difference from NetworkX on the full network
@@ -271,7 +283,7 @@ Random removal is averaged over multiple seeded runs.
 ### Week 2 — Analysis, simulation, and report
 
 - [x] **Day 8:** Compute degree and betweenness (exact, no sampling needed); build top-20 comparison table
-- [ ] **Day 9:** Create world map of airports sized by importance
+- [x] **Day 9:** Create world map of airports sized by importance (static PNG + interactive HTML)
 - [ ] **Day 10:** Write the disruption simulation; test it on toy graphs
 - [ ] **Day 11:** Run all four removal strategies; save results to `artifacts/`
 - [ ] **Day 12:** Plot collapse curves and before-and-after disconnection map
