@@ -1,0 +1,180 @@
+"""
+COMPONENT : Streamlit app — data access
+PURPOSE   : Load the saved results the app shows, check they belong together,
+            and turn a missing file into a clear message with the command
+            that regenerates it. No Streamlit code here, so it is testable.
+INPUTS    : artifacts/*.csv, artifacts/*.json, figures/*.png
+OUTPUTS   : pandas tables, summary dicts, the undirected airport graph
+DEPENDS ON: pandas, networkx, src.config
+WHY       : CLAUDE.md section 9: the app loads precomputed results only and
+            must show a clear message, never a blank page or stack trace,
+            when an artifact is missing.
+
+The artifacts folder can be overridden with the AIRPORT_ARTIFACTS_DIR
+environment variable (used by the tests).
+"""
+
+from __future__ import annotations
+
+import json
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+import networkx as nx
+import pandas as pd
+
+from src.config import ARTIFACTS_DIR, FIGURES_DIR
+
+# file name -> command that regenerates it
+ARTIFACTS = {
+    "app_airports.csv": "python -m src.export_app_data",
+    "app_routes.csv": "python -m src.export_app_data",
+    "graph_summary.json": "python -m src.build_graph",
+    "pagerank_summary.json": "python -m src.run_pagerank",
+    "centrality_summary.json": "python -m src.centrality",
+    "simulation_summary.json": "python -m src.run_simulation",
+    "simulation_lcc.csv": "python -m src.run_simulation",
+    "simulation_efficiency.csv": "python -m src.run_simulation",
+}
+SUMMARIES = ["graph_summary.json", "pagerank_summary.json",
+             "centrality_summary.json", "simulation_summary.json"]
+
+
+class MissingArtifact(Exception):
+    """A saved result the app needs is missing or inconsistent."""
+
+    def __init__(self, message: str, command: str = "python -m src.pipeline"):
+        super().__init__(message)
+        self.command = command
+
+
+def artifacts_dir() -> Path:
+    return Path(os.environ.get("AIRPORT_ARTIFACTS_DIR", ARTIFACTS_DIR))
+
+
+def artifact_path(name: str) -> Path:
+    """Path of a required artifact; raises MissingArtifact if it does not exist."""
+    path = artifacts_dir() / name
+    if not path.exists():
+        raise MissingArtifact(f"Missing saved result: artifacts/{name}",
+                              ARTIFACTS.get(name, "python -m src.pipeline"))
+    return path
+
+
+def figure_path(name: str) -> Path | None:
+    """Path of a saved figure, or None if it has not been generated."""
+    path = FIGURES_DIR / name
+    return path if path.exists() else None
+
+
+def load_airports() -> pd.DataFrame:
+    # keep_default_na=False: a real IATA code such as "NA" must not become NaN;
+    # empty labels stay empty strings, never "nan".
+    df = pd.read_csv(artifact_path("app_airports.csv"), keep_default_na=False, na_values=[""])
+    for col in ("iata", "name", "city", "country"):
+        df[col] = df[col].fillna("")
+    return df
+
+
+def load_routes() -> pd.DataFrame:
+    return pd.read_csv(artifact_path("app_routes.csv"))
+
+
+def load_summaries() -> dict[str, dict]:
+    """All JSON summaries, keyed by short name (graph, pagerank, centrality, simulation)."""
+    out = {}
+    for name in SUMMARIES:
+        out[name.replace("_summary.json", "")] = json.loads(
+            artifact_path(name).read_text(encoding="utf-8"))
+    return out
+
+
+def load_simulation_curves() -> tuple[pd.DataFrame, pd.DataFrame]:
+    return (pd.read_csv(artifact_path("simulation_lcc.csv")),
+            pd.read_csv(artifact_path("simulation_efficiency.csv")))
+
+
+def build_app_graph(airports: pd.DataFrame, routes: pd.DataFrame) -> nx.Graph:
+    """Undirected airport graph with label and coordinate attributes."""
+    U = nx.Graph()
+    for row in airports.itertuples(index=False):
+        U.add_node(int(row.airport_id), iata=row.iata, name=row.name, city=row.city,
+                   country=row.country, latitude=float(row.latitude),
+                   longitude=float(row.longitude))
+    for a, b in zip(routes["airport_a"], routes["airport_b"]):
+        U.add_edge(int(a), int(b))
+    return U
+
+
+def check_consistency(airports: pd.DataFrame, routes: pd.DataFrame, summaries: dict) -> None:
+    """Fail clearly if the saved files come from different pipeline runs."""
+    n = len(airports)
+    expected = {
+        "graph_summary.json": summaries["graph"]["nodes"],
+        "centrality_summary.json": summaries["centrality"]["nodes"],
+        "simulation_summary.json": summaries["simulation"]["nodes"],
+    }
+    wrong = {k: v for k, v in expected.items() if v != n}
+    if wrong:
+        raise MissingArtifact(f"app_airports.csv has {n} airports but {wrong}; "
+                              "the saved results come from different runs")
+    if len(routes) != summaries["graph"]["undirected_edges"]:
+        raise MissingArtifact(f"app_routes.csv has {len(routes)} routes but graph_summary.json "
+                              f"says {summaries['graph']['undirected_edges']}",
+                              "python -m src.export_app_data")
+    ids = set(airports["airport_id"])
+    if not (set(routes["airport_a"]) | set(routes["airport_b"])) <= ids:
+        raise MissingArtifact("app_routes.csv refers to airports missing from app_airports.csv",
+                              "python -m src.export_app_data")
+
+
+@dataclass(frozen=True)
+class Headline:
+    """Numbers shown on the Overview page, all read from the summaries."""
+    n_airports: int
+    n_routes: int
+    btw_closures_to_half: int
+    pagerank_closures_to_half: int
+    degree_closures_to_half: int
+    max_removals: int
+    random_runs: int
+    random_runs_never_half: int
+    random_final_mean: float
+    random_final_min: float
+    n_5pct: int
+    btw_lcc_5pct: float
+    btw_eff_5pct: float           # share of intact efficiency
+    random_lcc_5pct: float
+    random_eff_5pct: float
+    top_n: int
+    overlap_degree_betweenness: int
+    anc_betweenness_rank: int
+    anc_degree_rank: int
+    anc_degree: int
+
+
+def headline_numbers(s: dict) -> Headline:
+    sim, cen = s["simulation"], s["centrality"]
+    t, r = sim["targeted"], sim["random"]
+    eff0 = sim["intact"]["efficiency"]
+    n = cen["top_n"]
+    bridges = {b["iata"]: b for b in cen[f"top_{n}_betweenness_not_top_{n}_degree"]}
+    anc = bridges.get("ANC", {"betweenness_rank": 0, "degree_rank": 0, "degree": 0})
+    b5, r5 = t["betweenness_static"]["at"]["5%"], r["at"]["5%"]
+    return Headline(
+        n_airports=sim["nodes"], n_routes=sim["undirected_edges"],
+        btw_closures_to_half=t["betweenness_static"]["closures_to_lcc_below_threshold"],
+        pagerank_closures_to_half=t["pagerank_static"]["closures_to_lcc_below_threshold"],
+        degree_closures_to_half=t["degree_static"]["closures_to_lcc_below_threshold"],
+        max_removals=sim["max_removals"], random_runs=r["runs"],
+        random_runs_never_half=r["runs_never_below_threshold"],
+        random_final_mean=r["final"]["lcc_fraction"]["mean"],
+        random_final_min=r["final"]["lcc_fraction"]["min"],
+        n_5pct=b5["n_removed"],
+        btw_lcc_5pct=b5["lcc_fraction"], btw_eff_5pct=b5["efficiency"] / eff0,
+        random_lcc_5pct=r5["lcc_fraction"]["mean"], random_eff_5pct=r5["efficiency"]["mean"] / eff0,
+        top_n=n, overlap_degree_betweenness=cen[f"top_{n}_overlap"]["degree_vs_betweenness"],
+        anc_betweenness_rank=anc["betweenness_rank"], anc_degree_rank=anc["degree_rank"],
+        anc_degree=anc["degree"],
+    )

@@ -9,8 +9,8 @@ breaks apart.
 
 > **Status:** 🚧 Weeks 1–2 complete: data, graph, validated PageRank,
 > centrality comparison, closure simulation, figures, and the
-> [notebook report](notebooks/analysis.ipynb). Next: the Streamlit app
-> (Week 3).
+> [notebook report](notebooks/analysis.ipynb). Week 3 in progress: the
+> Streamlit app runs locally with its Overview page (Day 15).
 
 **Headline finding (Measured):** closing the 202 airports with the highest
 betweenness (about 6% of the network) left fewer than half of all airports
@@ -47,8 +47,8 @@ Highlights:
 - **Custom PageRank** implemented with NumPy power iteration and validated
   against NetworkX.
 - **Disruption simulation** comparing random failures with targeted removals.
-- **Interactive dashboard** (Streamlit) for exploring closures (Week 3, not
-  built yet).
+- **Interactive dashboard** (Streamlit) for exploring closures (Week 3, in
+  progress: Overview page done).
 
 ## Key Findings
 
@@ -106,6 +106,8 @@ airport-network/
 │   ├── simulate.py       # Airport-closure simulation and damage measures
 │   ├── run_simulation.py # All closure strategies on the full network
 │   ├── plot_simulation.py # Collapse curves and disconnection map
+│   ├── export_app_data.py # Compact airport + route files for the app
+│   ├── app_data.py       # App data loading, consistency checks, headline numbers
 │   ├── logging_setup.py  # UTF-8 log output
 │   └── config.py         # Parameters (damping, seeds, sample sizes)
 ├── tests/                # pytest suite (toy graphs and validation)
@@ -113,7 +115,8 @@ airport-network/
 ├── figures/              # Saved charts
 ├── notebooks/
 │   └── analysis.ipynb    # Report: question → method → results
-├── app.py                # Streamlit dashboard
+├── app.py                # Streamlit dashboard: page setup and navigation
+├── app_pages/            # One file per app page, plus shared cached loaders
 ├── requirements.txt      # Pinned dependency versions
 ├── requirements-dev.txt  # + Jupyter kernel and runner for the notebook
 ├── pytest.ini
@@ -150,7 +153,7 @@ pytest
 # Optional: packages to run the notebook report (and its test)
 pip install -r requirements-dev.txt
 
-# Launch the dashboard (not built yet — Week 3)
+# Launch the dashboard (Overview page so far; more pages on Days 16–17)
 streamlit run app.py
 ```
 
@@ -170,6 +173,7 @@ error. Each step can also be run on its own:
 | 7. Simulation (~23 min) | `python -m src.run_simulation` | `artifacts/simulation_*.{csv,json}` |
 
 | 8. Simulation figures | `python -m src.plot_simulation` | `figures/collapse_curves.png`, `figures/disconnection_map.png` |
+| 9. App data | `python -m src.export_app_data` | `artifacts/app_airports.csv`, `artifacts/app_routes.csv` |
 
 `python -m src.pipeline --skip-simulation` skips step 7 and keeps the
 saved simulation results; step 8 still redraws the figures from them.
@@ -277,6 +281,20 @@ Closing orders:
 - Each run closes **500 airports** (15%); efficiency is measured every 10
   closures and exactly at 1%, 5%, and 10% of airports (33, 163, 326).
 - Ties are broken by airport ID, so every run is reproducible.
+
+**Streamlit app** (`streamlit run app.py`). The app never runs the
+expensive steps; it loads saved results from `artifacts/` and `figures/`:
+
+- **Precomputed:** all rankings (exact betweenness, PageRank), the 24
+  closure-simulation runs, and every figure.
+- **Live** (planned for the Day 17 "close airports yourself" page): the
+  largest connected group (~2 ms) and global efficiency (~1.2 s) after the
+  airports a visitor chooses (Measured timings, Day 10).
+- The network is rebuilt from two small committed files,
+  `artifacts/app_airports.csv` and `artifacts/app_routes.csv` (725 KB in
+  total), because `data/processed/` is not committed. The app checks that
+  all saved files come from the same run, and a missing file shows the
+  command that regenerates it instead of an error trace.
 
 ## Results
 
@@ -414,6 +432,9 @@ from the saved results and checked against them in its last cell.
 ### Week 3 — Deployment
 
 - [ ] **Days 15–17:** Build Streamlit app on precomputed artifacts
+  - [x] **Day 15:** App data files, app skeleton, data checks with clear errors, Overview page
+  - [ ] **Day 16:** Explore pages: rankings, interactive map, interactive collapse curves
+  - [ ] **Day 17:** "Close airports yourself" page with live measures; polish
 - [ ] **Days 18–19:** Deploy to Streamlit Community Cloud
 - [ ] **Days 20–21:** Finalize README with live link and measured findings
 

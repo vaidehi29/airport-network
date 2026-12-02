@@ -7,7 +7,7 @@ OUTPUTS   : Everything the individual steps write (data/processed/,
             artifacts/, figures/)
 DEPENDS ON: src.download_data, src.clean_data, src.build_graph,
             src.run_pagerank, src.centrality, src.plot_map,
-            src.run_simulation, src.plot_simulation
+            src.run_simulation, src.plot_simulation, src.export_app_data
 WHY       : Reproducibility: anyone can regenerate all results from raw data
             without knowing the order of the steps.
 
@@ -26,6 +26,7 @@ Steps (each can also be run alone with `python -m src.<module>`):
     7. run_simulation artifacts/simulation_*.{csv,json}
     8. plot_simulation figures/collapse_curves.png, figures/disconnection_map.png
                       (reads saved results, so it also runs with --skip-simulation)
+    9. export_app_data artifacts/app_airports.csv, artifacts/app_routes.csv
 """
 
 from __future__ import annotations
@@ -39,6 +40,7 @@ from src import (
     centrality,
     clean_data,
     download_data,
+    export_app_data,
     plot_map,
     plot_simulation,
     run_pagerank,
@@ -64,6 +66,7 @@ def run(force_download: bool = False, skip_simulation: bool = False) -> None:
     else:
         logger.info("Skipping run_simulation; existing simulation artifacts are kept.")
     steps.append(("plot_simulation", plot_simulation.main))
+    steps.append(("export_app_data", export_app_data.main))
     for i, (name, step) in enumerate(steps, start=1):
         logger.info("\n=== [%d/%d] %s ===", i, len(steps), name)
         start = time.perf_counter()

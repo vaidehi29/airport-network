@@ -1,0 +1,51 @@
+"""
+COMPONENT : Streamlit app — shared page helpers
+PURPOSE   : Cached data loaders and the error/notice blocks every page uses.
+INPUTS    : src.app_data
+OUTPUTS   : Streamlit elements; cached tables, summaries, and graph
+DEPENDS ON: streamlit, src.app_data
+WHY       : Load each saved result once per session (st.cache_*), and show
+            the same clear message on any page if a result is missing.
+"""
+
+from __future__ import annotations
+
+import streamlit as st
+
+from src import app_data
+
+SNAPSHOT_NOTE = ("Data: OpenFlights airports and routes, a **historical snapshot**, not "
+                 "today's airline network. Analytical exercise, not operational or safety guidance.")
+
+
+@st.cache_data(show_spinner=False)
+def airports():
+    return app_data.load_airports()
+
+
+@st.cache_data(show_spinner=False)
+def routes():
+    return app_data.load_routes()
+
+
+@st.cache_data(show_spinner=False)
+def summaries():
+    return app_data.load_summaries()
+
+
+@st.cache_resource(show_spinner=False)
+def graph():
+    return app_data.build_app_graph(airports(), routes())
+
+
+def load_or_stop():
+    """Load and check the core data; on failure show what to run and stop the page."""
+    try:
+        a, r, s = airports(), routes(), summaries()
+        app_data.check_consistency(a, r, s)
+        return a, r, s
+    except app_data.MissingArtifact as err:
+        st.error(f"**The app cannot load its saved results.** {err}")
+        st.markdown("Regenerate them from the project folder with:")
+        st.code(err.command, language="bash")
+        st.stop()
