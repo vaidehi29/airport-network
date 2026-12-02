@@ -91,3 +91,69 @@ def test_headline_numbers_equal_summaries():
     assert h.btw_eff_5pct == pytest.approx(
         sim["targeted"]["betweenness_static"]["at"]["5%"]["efficiency"] / sim["intact"]["efficiency"])
     assert h.overlap_degree_betweenness == s["centrality"]["top_20_overlap"]["degree_vs_betweenness"]
+
+
+# --- Explore pages (Day 16) -------------------------------------------------
+
+@needs_app_data
+def test_rankings_top_airport_per_measure_matches_saved_results():
+    a, s = app_data.load_airports(), app_data.load_summaries()
+    bridges = app_data.bridge_ids(s)
+    top20 = pd.read_csv(ARTIFACTS_DIR / "top20_comparison.csv", keep_default_na=False)
+    for metric in app_data.METRICS:
+        t = app_data.rankings_table(a, metric, 20, bridges)
+        assert len(t) == 20
+        assert t["iata"].tolist() == top20[f"{metric}_iata"].tolist()
+    # Bridges flagged exactly as in centrality_summary.json.
+    flagged = app_data.rankings_table(a, "betweenness", 20, bridges)
+    expected = {b["iata"] for b in s["centrality"]["top_20_betweenness_not_top_20_degree"]}
+    assert set(flagged.loc[flagged["bridge"], "iata"]) == expected
+
+
+@needs_app_data
+def test_rankings_search_and_country_filter():
+    a, s = app_data.load_airports(), app_data.load_summaries()
+    hit = app_data.rankings_table(a, "betweenness", 10, app_data.bridge_ids(s), search="anchorage")
+    assert hit["iata"].tolist() == ["ANC"]
+    assert (hit.loc[0, "betweenness_rank"], hit.loc[0, "degree_rank"]) == (3, 290)
+    assert bool(hit.loc[0, "bridge"])
+    assert app_data.rankings_table(a, "degree", 10, search="anc")["iata"].tolist() == ["ANC"]
+    paris = app_data.rankings_table(a, "degree", 10, search="paris")      # not an IATA code
+    assert "CDG" in paris["iata"].tolist() and (paris["city"] == "Paris").any()
+    au = app_data.rankings_table(a, "degree", 100, country="Australia")
+    assert set(au["country"]) == {"Australia"}
+    assert au["degree_rank"].is_monotonic_increasing
+    assert app_data.rankings_table(a, "degree", 10, search="zzzz-no-such-airport").empty
+
+
+def test_rankings_rejects_unknown_metric():
+    with pytest.raises(ValueError):
+        app_data.rankings_table(pd.DataFrame(), "closeness", 10)
+
+
+@needs_app_data
+def test_curve_table_closed_airport_matches_saved_order():
+    a, s = app_data.load_airports(), app_data.load_summaries()
+    lcc, eff = app_data.load_simulation_curves()
+    eff0 = s["simulation"]["intact"]["efficiency"]
+    c = app_data.curve_table(lcc, eff, a, "lcc", eff0)
+    assert len(c) == len(lcc)
+    iata = a.set_index("airport_id")["iata"]
+    for run in s["simulation"]["targeted"]:
+        first = c[(c["run"] == run) & c["n_removed"].between(1, 10)].sort_values("n_removed")
+        assert first["closed_iata"].tolist() == s["simulation"]["targeted"][run]["first_10_closed"]
+    start = c[c["n_removed"] == 0]
+    assert (start["closed_iata"] == "").all()
+    assert start["value"].iloc[0] == pytest.approx(100 * s["simulation"]["intact"]["lcc_fraction"])
+    e = app_data.curve_table(lcc, eff, a, "efficiency", eff0)
+    assert e.loc[e["n_removed"] == 0, "value"].eq(100).all()       # % of intact
+    assert e["closed_iata"].notna().all() and len(e) == len(eff)
+    del iata
+
+
+@needs_app_data
+def test_rank_scatter_leaves_out_zero_betweenness():
+    a, s = app_data.load_airports(), app_data.load_summaries()
+    sc = app_data.rank_scatter_table(a, app_data.bridge_ids(s))
+    assert len(sc) == len(a) - s["centrality"]["airports_with_zero_betweenness"]
+    assert sc["bridge"].sum() == len(app_data.bridge_ids(s))

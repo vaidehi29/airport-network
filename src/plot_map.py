@@ -288,9 +288,16 @@ def _hover_text(t: pd.DataFrame) -> list[str]:
 
 
 def build_interactive(table: pd.DataFrame, bridges: list[int], top_n: int,
-                      caption_text: str | None = None) -> go.Figure:
-    """Scatter-geo map with a dropdown switching the sizing measure."""
+                      caption_text: str | None = None,
+                      initial_metric: str = "degree") -> go.Figure:
+    """Scatter-geo map with a dropdown switching the sizing measure.
+
+    initial_metric sets which measure sizes the dots when the map opens
+    (the app passes the page's selected measure).
+    """
     metrics = ["degree", "betweenness", "pagerank"]
+    if initial_metric not in metrics:
+        raise ValueError(f"initial_metric must be one of {metrics}")
     t = table.assign(_hover=_hover_text(table), _bridge=table["airport_id"].isin(bridges))
     # sizemode="area" with sizeref=1: marker diameter in px = sqrt(size), so
     # size values from DIAM_MIN_PX**2 to DIAM_MAX_PX**2 give 2-34 px dots
@@ -311,7 +318,7 @@ def build_interactive(table: pd.DataFrame, bridges: list[int], top_n: int,
         colours = [np.where(parts[0][metric] == 0, grey, blue).tolist(), SERIES_2]
         return sizes, colours
 
-    sizes, colours = style(metrics[0])
+    sizes, colours = style(initial_metric)
     fig = go.Figure()
     fig.add_trace(go.Scattergeo(
         lon=parts[0]["longitude"].round(4), lat=parts[0]["latitude"].round(4),
@@ -344,8 +351,9 @@ def build_interactive(table: pd.DataFrame, bridges: list[int], top_n: int,
         ))
 
     fig.update_layout(
-        title=dict(text=_plotly_title("degree"), x=0.01, font=dict(size=15, color=TEXT_PRIMARY)),
-        updatemenus=[dict(buttons=buttons, direction="down", x=0.01, xanchor="left",
+        title=dict(text=_plotly_title(initial_metric), x=0.01, font=dict(size=15, color=TEXT_PRIMARY)),
+        updatemenus=[dict(buttons=buttons, active=metrics.index(initial_metric),
+                          direction="down", x=0.01, xanchor="left",
                           y=1.0, yanchor="bottom", showactive=True,
                           bgcolor=SURFACE, bordercolor=GRID)],
         geo=dict(projection_type="natural earth", showland=True, landcolor="#f1f0ec",

@@ -10,7 +10,8 @@ breaks apart.
 > **Status:** 🚧 Weeks 1–2 complete: data, graph, validated PageRank,
 > centrality comparison, closure simulation, figures, and the
 > [notebook report](notebooks/analysis.ipynb). Week 3 in progress: the
-> Streamlit app runs locally with its Overview page (Day 15).
+> Streamlit app runs locally with Overview, Airport rankings, and Closure
+> simulation pages (Days 15–16).
 
 **Headline finding (Measured):** closing the 202 airports with the highest
 betweenness (about 6% of the network) left fewer than half of all airports
@@ -47,8 +48,8 @@ Highlights:
 - **Custom PageRank** implemented with NumPy power iteration and validated
   against NetworkX.
 - **Disruption simulation** comparing random failures with targeted removals.
-- **Interactive dashboard** (Streamlit) for exploring closures (Week 3, in
-  progress: Overview page done).
+- **Interactive dashboard** (Streamlit) for exploring rankings and closures
+  (Week 3, in progress: three pages done, "close airports yourself" next).
 
 ## Key Findings
 
@@ -117,6 +118,7 @@ airport-network/
 │   └── analysis.ipynb    # Report: question → method → results
 ├── app.py                # Streamlit dashboard: page setup and navigation
 ├── app_pages/            # One file per app page, plus shared cached loaders
+├── .streamlit/config.toml # App theme (light) and no usage statistics
 ├── requirements.txt      # Pinned dependency versions
 ├── requirements-dev.txt  # + Jupyter kernel and runner for the notebook
 ├── pytest.ini
@@ -153,7 +155,7 @@ pytest
 # Optional: packages to run the notebook report (and its test)
 pip install -r requirements-dev.txt
 
-# Launch the dashboard (Overview page so far; more pages on Days 16–17)
+# Launch the dashboard (Overview, rankings, closure simulation)
 streamlit run app.py
 ```
 
@@ -433,7 +435,7 @@ from the saved results and checked against them in its last cell.
 
 - [ ] **Days 15–17:** Build Streamlit app on precomputed artifacts
   - [x] **Day 15:** App data files, app skeleton, data checks with clear errors, Overview page
-  - [ ] **Day 16:** Explore pages: rankings, interactive map, interactive collapse curves
+  - [x] **Day 16:** Explore pages: rankings (search, filter, rank-vs-rank scatter), interactive map, interactive collapse curves showing the airport closed at each step
   - [ ] **Day 17:** "Close airports yourself" page with live measures; polish
 - [ ] **Days 18–19:** Deploy to Streamlit Community Cloud
 - [ ] **Days 20–21:** Finalize README with live link and measured findings

@@ -21,6 +21,8 @@ st.set_page_config(page_title="Airline Network Resilience", page_icon="✈️", 
 
 pages = [
     st.Page("app_pages/overview.py", title="Overview", icon="🏠", default=True),
+    st.Page("app_pages/rankings.py", title="Airport rankings", icon="🏆"),
+    st.Page("app_pages/closures.py", title="Closure simulation", icon="📉"),
 ]
 nav = st.navigation(pages)
 

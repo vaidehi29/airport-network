@@ -49,3 +49,13 @@ def load_or_stop():
         st.markdown("Regenerate them from the project folder with:")
         st.code(err.command, language="bash")
         st.stop()
+
+
+@st.cache_data(show_spinner=False)
+def simulation_curves():
+    try:
+        return app_data.load_simulation_curves()
+    except app_data.MissingArtifact as err:
+        st.error(f"**The app cannot load its saved results.** {err}")
+        st.code(err.command, language="bash")
+        st.stop()

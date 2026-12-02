@@ -1,0 +1,9 @@
+# Streamlit settings for the app (used locally and on Streamlit Community Cloud).
+[theme]
+# Light theme: the maps and charts use light backgrounds that match the saved
+# figures; in dark mode they would show as light boxes on a dark page.
+base = "light"
+
+[browser]
+# Do not send usage statistics to Streamlit.
+gatherUsageStats = false

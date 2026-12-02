@@ -49,3 +49,36 @@ def test_missing_artifacts_show_message_not_traceback(tmp_path, monkeypatch):
     assert not at.exception
     assert at.error and "cannot load its saved results" in at.error[0].value
     assert any("python -m src." in c.value for c in at.code)
+
+
+@pytest.mark.skipif(not APP_AIRPORTS_PATH.exists(), reason="run the pipeline first")
+@pytest.mark.parametrize("page", ["app_pages/rankings.py", "app_pages/closures.py"])
+def test_explore_pages_render(page):
+    at = AppTest.from_file(APP, default_timeout=120).run()
+    at.switch_page(page).run()
+    assert not at.exception
+    assert not at.error
+    assert len(at.get("plotly_chart")) >= 1
+
+
+@pytest.mark.skipif(not APP_AIRPORTS_PATH.exists(), reason="run the pipeline first")
+def test_rankings_page_measure_selector_changes_top_airport():
+    at = AppTest.from_file(APP, default_timeout=120).run()
+    at.switch_page("app_pages/rankings.py").run()
+    expected = {"degree": "AMS", "betweenness": "CDG", "pagerank": "ATL"}
+    for metric, iata in expected.items():
+        at.radio(key="metric").set_value(metric).run()
+        assert not at.exception
+        assert at.dataframe[0].value["iata"].iloc[0] == iata
+    at.text_input(key="search").set_value("ANC").run()
+    assert at.dataframe[0].value["iata"].tolist() == ["ANC"]
+
+
+@pytest.mark.skipif(not APP_AIRPORTS_PATH.exists(), reason="run the pipeline first")
+def test_closures_page_strategy_toggles():
+    at = AppTest.from_file(APP, default_timeout=120).run()
+    at.switch_page("app_pages/closures.py").run()
+    at.radio(key="measure").set_value("efficiency").run()
+    at.multiselect(key="strategies").set_value(["betweenness_static"]).run()
+    at.checkbox(key="show_random").uncheck().run()
+    assert not at.exception and not at.error

@@ -178,3 +178,91 @@ def headline_numbers(s: dict) -> Headline:
         anc_betweenness_rank=anc["betweenness_rank"], anc_degree_rank=anc["degree_rank"],
         anc_degree=anc["degree"],
     )
+
+
+# --- Explore pages (Day 16) -------------------------------------------------
+
+METRICS = {"degree": "Degree (routes)", "betweenness": "Betweenness (bridges)",
+           "pagerank": "PageRank"}
+STRATEGY_LABELS = {
+    "betweenness_static": "Betweenness",
+    "pagerank_static": "PageRank",
+    "degree_static": "Degree",
+    "degree_adaptive": "Degree, re-ranked after each closure",
+}
+
+
+def bridge_ids(summaries: dict) -> list[int]:
+    """Top-N by betweenness but not top-N by degree (Day 8), in betweenness order."""
+    cen = summaries["centrality"]
+    n = cen["top_n"]
+    return [b["airport_id"] for b in cen[f"top_{n}_betweenness_not_top_{n}_degree"]]
+
+
+def rankings_table(airports: pd.DataFrame, metric: str, top: int, bridges=(),
+                   country: str | None = None, search: str = "") -> pd.DataFrame:
+    """Airports ordered by `metric` rank, with all three ranks side by side.
+
+    A non-empty `search` returns every match regardless of `top`: an exact
+    IATA code (any case) returns just that airport; anything else matches
+    part of the name or city. Otherwise the first `top` rows.
+    """
+    if metric not in METRICS:
+        raise ValueError(f"metric must be one of {list(METRICS)}")
+    df = airports.sort_values(f"{metric}_rank")
+    if country:
+        df = df[df["country"] == country]
+    query = search.strip().lower()
+    if query:
+        exact = df["iata"].str.lower() == query
+        # "ANC" must find Anchorage, not every name containing "anc".
+        df = df[exact] if exact.any() else df[
+            df["name"].str.lower().str.contains(query, regex=False)
+            | df["city"].str.lower().str.contains(query, regex=False)]
+    else:
+        df = df.head(top)
+    out = df[["iata", "name", "city", "country", f"{metric}_rank", "degree_rank",
+              "betweenness_rank", "pagerank_rank", "degree"]].copy()
+    out = out.loc[:, ~out.columns.duplicated()]
+    out.insert(0, "bridge", df["airport_id"].isin(set(bridges)).to_numpy())
+    return out.reset_index(drop=True)
+
+
+def curve_table(lcc: pd.DataFrame, eff: pd.DataFrame, airports: pd.DataFrame,
+                measure: str, intact_efficiency: float) -> pd.DataFrame:
+    """Long table for the interactive collapse curves.
+
+    measure "lcc": every closure; "efficiency": checkpoints, as % of the
+    intact value. Each row carries the airport closed at that step.
+    """
+    names = airports.set_index("airport_id")
+    closed = lcc[["run", "n_removed", "removed_id"]]
+    if measure == "lcc":
+        df = lcc[["run", "strategy", "mode", "seed", "n_removed", "lcc_fraction"]].copy()
+        df["value"] = 100 * df["lcc_fraction"]
+    elif measure == "efficiency":
+        df = eff[["run", "strategy", "mode", "seed", "n_removed", "efficiency"]].copy()
+        df["value"] = 100 * df["efficiency"] / intact_efficiency
+    else:
+        raise ValueError("measure must be 'lcc' or 'efficiency'")
+    df = df.merge(closed, on=["run", "n_removed"], how="left", validate="one_to_one")
+    ids = df["removed_id"]
+    known = ids.notna()
+    df["closed_iata"] = ""
+    df["closed_name"] = ""
+    df.loc[known, "closed_iata"] = names.loc[ids[known].astype(int), "iata"].to_numpy()
+    df.loc[known, "closed_name"] = names.loc[ids[known].astype(int), "name"].to_numpy()
+    return df[["run", "strategy", "mode", "seed", "n_removed", "value",
+               "removed_id", "closed_iata", "closed_name"]]
+
+
+def rank_scatter_table(airports: pd.DataFrame, bridges=()) -> pd.DataFrame:
+    """Degree rank vs. betweenness rank, leaving out zero-betweenness airports.
+
+    Airports with zero betweenness share the bottom ranks (their order is
+    only the airport-id tie-break), so they carry no ranking information.
+    """
+    df = airports[airports["betweenness"] > 0].copy()
+    df["bridge"] = df["airport_id"].isin(set(bridges))
+    return df[["airport_id", "iata", "name", "country", "degree", "degree_rank",
+               "betweenness_rank", "bridge"]].reset_index(drop=True)
