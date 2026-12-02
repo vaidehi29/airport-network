@@ -134,7 +134,9 @@ def airport_scores(G: nx.DiGraph, U: nx.Graph, strategy: str) -> dict:
     if strategy == "degree":
         return dict(U.degree())
     if strategy == "betweenness":
-        return nx.betweenness_centrality(U, k=BETWEENNESS_K, normalized=True,
+        # k cannot exceed the airports still open (adaptive runs shrink U).
+        k = None if BETWEENNESS_K is None else min(BETWEENNESS_K, U.number_of_nodes())
+        return nx.betweenness_centrality(U, k=k, normalized=True,
                                          seed=BETWEENNESS_SEED)
     if strategy == "pagerank":
         return pagerank(G).scores

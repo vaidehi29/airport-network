@@ -180,3 +180,11 @@ def test_invalid_arguments_rejected():
         simulate(G, U, "random", n_remove=1, checkpoint_every=1, mode="adaptive", seed=1)
     with pytest.raises(ValueError):
         simulate(G, U, "degree", n_remove=10, checkpoint_every=1)
+
+
+def test_sampled_adaptive_betweenness_survives_shrinking_graph(monkeypatch):
+    import src.simulate as sim
+    monkeypatch.setattr(sim, "BETWEENNESS_K", 8)          # more than will remain
+    G, U = _pair(nx.path_graph(10))
+    r = simulate(G, U, "betweenness", n_remove=6, checkpoint_every=3, mode="adaptive")
+    assert len(r.steps) == 7

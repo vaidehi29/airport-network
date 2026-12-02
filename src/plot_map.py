@@ -82,17 +82,21 @@ ZERO_GREY = "#b4b2ac"
 SERIES_1 = "#257de0"   # airports
 SERIES_2 = "#f47230"   # bridges
 
+LABELS = ["iata", "name", "city", "country"]
+
 METRIC_TITLES = {
     "degree": "Degree: number of airports with a direct route",
     "betweenness": "Betweenness: share of shortest trips passing through the airport",
     "pagerank": "PageRank: connected to other important airports",
 }
-CAPTION = (
-    "Data: OpenFlights historical snapshot (not the current network). "
-    "Exact betweenness on the undirected, unweighted network (path length = flight legs). "
-    "Marker area is proportional to the score. Plain longitude/latitude grid: "
-    "regions near the poles look stretched."
-)
+def caption(betweenness_method: str = "exact", k: int | None = None) -> str:
+    """Chart caption; discloses sampled betweenness (CLAUDE.md 4.3, 4.6)."""
+    btw = ("Exact betweenness" if betweenness_method == "exact"
+           else f"APPROXIMATE betweenness (sampled from {k} source airports)")
+    return ("Data: OpenFlights historical snapshot (not the current network). "
+            f"{btw} on the undirected, unweighted network (path length = flight legs). "
+            "Marker area is proportional to the score. Plain longitude/latitude grid: "
+            "regions near the poles look stretched.")
 
 
 # --- Data ------------------------------------------------------------------
@@ -109,6 +113,9 @@ def load_map_table(
     scores = pd.read_csv(scores_path, keep_default_na=False, na_values=[""])
     airports = pd.read_csv(airports_path, keep_default_na=False, na_values=[""])
     table = add_coordinates(scores, airports)
+    # Airports without an IATA code (or city) are read as NaN, which is truthy
+    # and would print as "nan" in labels and hover text: use empty strings.
+    table[LABELS] = table[LABELS].fillna("")
 
     summary = json.loads(summary_path.read_text(encoding="utf-8"))
     n = summary["top_n"]
@@ -168,7 +175,7 @@ def _place_labels(ax, fig, rows: pd.DataFrame, bridges: set[int]) -> None:
         for i, (dx, dy, ha, va) in enumerate(_OFFSETS):
             far = abs(dx) > 12 or abs(dy) > 12
             ann = ax.annotate(
-                row.iata, xy=(row.longitude, row.latitude),
+                row.iata or str(row.airport_id), xy=(row.longitude, row.latitude),
                 xytext=(dx, dy), textcoords="offset points", ha=ha, va=va,
                 fontsize=7.5, fontweight="bold" if is_bridge else "normal",
                 color=TEXT_PRIMARY, zorder=6,
@@ -238,7 +245,8 @@ def _draw_panel(ax, fig, table: pd.DataFrame, metric: str, bridges: list[int],
     ax.add_artist(leg)
 
 
-def plot_static(table: pd.DataFrame, bridges: list[int], path: Path, top_n: int) -> Path:
+def plot_static(table: pd.DataFrame, bridges: list[int], path: Path, top_n: int,
+                caption_text: str | None = None) -> Path:
     """Two stacked panels (degree, betweenness) sharing the bridge highlight."""
     fig, axes = plt.subplots(2, 1, figsize=(11, 9.9), dpi=150)
     fig.patch.set_facecolor(SURFACE)
@@ -258,7 +266,7 @@ def plot_static(table: pd.DataFrame, bridges: list[int], path: Path, top_n: int)
     ]
     fig.legend(handles=legend, loc="upper left", bbox_to_anchor=(0.01, 0.962), ncol=3,
                fontsize=8, frameon=False, labelcolor=TEXT_PRIMARY)
-    fig.text(0.01, 0.008, CAPTION, fontsize=7, color=TEXT_SECONDARY, wrap=True)
+    fig.text(0.01, 0.008, caption_text or caption(), fontsize=7, color=TEXT_SECONDARY, wrap=True)
     fig.tight_layout(rect=(0, 0.025, 1, 0.935), h_pad=1.5)
 
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -279,7 +287,8 @@ def _hover_text(t: pd.DataFrame) -> list[str]:
     ]
 
 
-def build_interactive(table: pd.DataFrame, bridges: list[int], top_n: int) -> go.Figure:
+def build_interactive(table: pd.DataFrame, bridges: list[int], top_n: int,
+                      caption_text: str | None = None) -> go.Figure:
     """Scatter-geo map with a dropdown switching the sizing measure."""
     metrics = ["degree", "betweenness", "pagerank"]
     t = table.assign(_hover=_hover_text(table), _bridge=table["airport_id"].isin(bridges))
@@ -344,7 +353,7 @@ def build_interactive(table: pd.DataFrame, bridges: list[int], top_n: int) -> go
                  coastlinecolor="#cfcdc7", bgcolor=SURFACE, lataxis_range=[-60, 85]),
         legend=dict(orientation="h", x=0.01, y=-0.02, yanchor="top", font=dict(size=11)),
         paper_bgcolor=SURFACE, margin=dict(l=10, r=10, t=90, b=70),
-        annotations=[dict(text=CAPTION.replace("Plain longitude/latitude grid: regions near "
+        annotations=[dict(text=(caption_text or caption()).replace("Plain longitude/latitude grid: regions near "
                                                "the poles look stretched.", "Hover for details."),
                           x=0.01, y=-0.14, xref="paper", yref="paper", showarrow=False,
                           xanchor="left", font=dict(size=10, color=TEXT_SECONDARY))],
@@ -357,9 +366,10 @@ def _plotly_title(metric: str) -> str:
     return f"Airports sized by {metric}<br><sup>{METRIC_TITLES[metric]} (use the menu to switch)</sup>"
 
 
-def plot_interactive(table: pd.DataFrame, bridges: list[int], path: Path, top_n: int) -> Path:
+def plot_interactive(table: pd.DataFrame, bridges: list[int], path: Path, top_n: int,
+                     caption_text: str | None = None) -> Path:
     """Write the interactive map; plotly.js loads from the CDN to keep the file small."""
-    fig = build_interactive(table, bridges, top_n)
+    fig = build_interactive(table, bridges, top_n, caption_text)
     path.parent.mkdir(parents=True, exist_ok=True)
     # Fixed div_id so the file is identical on every run.
     fig.write_html(path, include_plotlyjs="cdn", full_html=True, div_id="importance-map")
@@ -370,8 +380,10 @@ def main() -> dict:
     """Load Day 8's scores, draw both maps, and report what was drawn."""
     table, bridges = load_map_table()
     top_n = CENTRALITY_TOP_N
-    plot_static(table, bridges, PNG_PATH, top_n)
-    plot_interactive(table, bridges, HTML_PATH, top_n)
+    cen = json.loads(CENTRALITY_SUMMARY_PATH.read_text(encoding="utf-8"))
+    text = caption(cen["betweenness_method"], cen.get("betweenness_k"))
+    plot_static(table, bridges, PNG_PATH, top_n, text)
+    plot_interactive(table, bridges, HTML_PATH, top_n, text)
     info = {
         "airports_plotted": len(table),
         "bridges_highlighted": len(bridges),

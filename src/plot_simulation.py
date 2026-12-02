@@ -53,7 +53,7 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
 from src.build_graph import build_graph, load_clean_tables, to_undirected
-from src.config import FIGURES_DIR
+from src.config import FIGURES_DIR, MANIFEST_PATH
 from src.run_simulation import EFFICIENCY_PATH, LCC_PATH, SUMMARY_PATH
 
 logger = logging.getLogger(__name__)
@@ -80,9 +80,19 @@ STYLES = {
     "betweenness_static": ("Betweenness", ORANGE, "-", "o"),
     "pagerank_static": ("PageRank", AQUA, "-", "s"),
 }
-CAPTION = ("Data: OpenFlights historical snapshot (not the current network). "
-           "Undirected, unweighted network of {n:,} airports; exact betweenness and "
-           "efficiency. Rankings computed once on the intact network unless re-ranked.")
+def caption(n_nodes: int, betweenness_method: str, efficiency_method: str) -> str:
+    """Chart caption; discloses any sampled measure (CLAUDE.md 4.3, 4.6)."""
+    methods = (("betweenness", betweenness_method), ("efficiency", efficiency_method))
+    exact = [m for m, how in methods if how == "exact"]
+    approx = [m for m, how in methods if how != "exact"]
+    parts = []
+    if exact:
+        parts.append(f"exact {' and '.join(exact)}")
+    if approx:
+        parts.append(f"APPROXIMATE (sampled) {' and '.join(approx)}")
+    return ("Data: OpenFlights historical snapshot (not the current network). "
+            f"Undirected, unweighted network of {n_nodes:,} airports; {'; '.join(parts)}. "
+            "Rankings computed once on the intact network unless re-ranked.")
 
 
 # --- Data -------------------------------------------------------------------
@@ -97,6 +107,22 @@ def load_runs(lcc_path: Path = LCC_PATH, eff_path: Path = EFFICIENCY_PATH,
     eff = pd.read_csv(eff_path)
     summary = json.loads(summary_path.read_text(encoding="utf-8"))
     return lcc, eff, summary
+
+
+def check_inputs_match(summary: dict, manifest_path: Path = MANIFEST_PATH) -> None:
+    """Fail if the simulation was run on different raw data than the current files.
+
+    `pipeline --skip-simulation` keeps old simulation results while rebuilding
+    the graph; if the data changed, replaying the old closing order on the new
+    graph would draw a map that disagrees with the curves.
+    """
+    if "input_sha256" not in summary or not manifest_path.exists():
+        return
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    current = {k: v["sha256"] for k, v in manifest["files"].items()}
+    if current != summary["input_sha256"]:
+        raise RuntimeError("simulation results were computed from different raw data; "
+                           "rerun `python -m src.run_simulation`")
 
 
 def random_band(df: pd.DataFrame, column: str) -> pd.DataFrame:
@@ -132,6 +158,10 @@ def closing_order(lcc: pd.DataFrame, run: str, n_removed: int) -> list[int]:
 
 def replay(U: nx.Graph, closed: list[int]) -> dict[str, set]:
     """Split airports into closed / main group (largest component) / cut off."""
+    unknown = set(closed) - set(U)
+    if unknown:
+        raise ValueError(f"{len(unknown)} closed airports are not in the graph; "
+                         "the saved run does not match this network")
     H = U.copy()
     H.remove_nodes_from(closed)
     comps = sorted(nx.connected_components(H), key=lambda c: (-len(c), min(c)))
@@ -210,7 +240,7 @@ def plot_curves(lcc: pd.DataFrame, eff: pd.DataFrame, summary: dict, path: Path)
     handles = []
     for run, (name, colour, ls, marker) in STYLES.items():
         x = crossings.get(run)
-        label = f"{name} (below {threshold:.0%} after {x})" if x else name
+        label = f"{name} (below {threshold:.0%} after {x})" if x is not None else name
         handles.append(Line2D([], [], color=colour, linestyle=ls, linewidth=2, marker=marker,
                               markersize=5, markeredgecolor=SURFACE, label=label))
     rnd_never = summary["random"]["runs_never_below_threshold"]
@@ -223,9 +253,10 @@ def plot_curves(lcc: pd.DataFrame, eff: pd.DataFrame, summary: dict, path: Path)
 
     fig.suptitle("Targeted closures break the airline network far faster than random ones",
                  x=0.01, ha="left", color=TEXT_PRIMARY, fontsize=13, fontweight="bold")
-    fig.text(0.01, 0.012, CAPTION.format(n=summary["nodes"]) +
+    fig.text(0.01, 0.012, caption(summary["nodes"], summary.get("betweenness_method", "exact"),
+                                  summary["efficiency_method"]) +
              f"\nIntact efficiency = {intact_eff:.4f}. Marker on the dashed line = first closure "
-             "with under 50% of airports connected.", fontsize=7.5, color=TEXT_SECONDARY)
+             f"with under {threshold:.0%} of airports connected.", fontsize=7.5, color=TEXT_SECONDARY)
     fig.tight_layout(rect=(0, 0.05, 1, 0.87))
 
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -291,6 +322,9 @@ def plot_disconnection_map(U: nx.Graph, lcc: pd.DataFrame, summary: dict, path: 
     n = summary["targeted"]["betweenness_static"]["closures_to_lcc_below_threshold"]
     if n is None:
         raise ValueError("betweenness never pushed the LCC below the threshold")
+    if U.number_of_nodes() != summary["nodes"]:
+        raise ValueError(f"graph has {U.number_of_nodes()} airports but the simulation "
+                         f"ran on {summary['nodes']}; rerun `python -m src.run_simulation`")
     seed = median_seed(lcc, n)
     n_total = summary["nodes"]
     random_parts = replay(U, closing_order(lcc, f"random_seed{seed}", n))
@@ -339,6 +373,13 @@ def plot_disconnection_map(U: nx.Graph, lcc: pd.DataFrame, summary: dict, path: 
 def main() -> dict:
     """Draw both figures from the saved simulation artifacts."""
     lcc, eff, summary = load_runs()
+    check_inputs_match(summary)
+    # The simulation ranks betweenness with the same config as the centrality
+    # step, whose summary records whether it was exact or sampled.
+    cen_path = SUMMARY_PATH.parent / "centrality_summary.json"
+    if "betweenness_method" not in summary and cen_path.exists():
+        summary = {**summary, "betweenness_method":
+                   json.loads(cen_path.read_text(encoding="utf-8"))["betweenness_method"]}
     plot_curves(lcc, eff, summary, CURVES_PATH)
     U = to_undirected(build_graph(*load_clean_tables()))
     info = plot_disconnection_map(U, lcc, summary, MAP_PATH)

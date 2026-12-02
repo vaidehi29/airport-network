@@ -17,6 +17,8 @@ import pandas as pd
 import pytest
 
 from src.plot_simulation import (
+    caption,
+    check_inputs_match,
     closing_order,
     load_runs,
     median_seed,
@@ -44,7 +46,7 @@ def _toy():
     runs += [simulate(G, U, "random", 30, 5, seed=s) for s in (1, 2, 3, 4, 5)]
     lcc, eff = to_frames(runs)
     summary = {"nodes": 80, "max_removals": 30, "lcc_threshold": 0.5,
-               "random_seeds": [1, 2, 3, 4, 5],
+               "random_seeds": [1, 2, 3, 4, 5], "efficiency_method": "exact",
                "intact": {"lcc_fraction": 1.0,
                           "efficiency": float(eff.loc[eff["n_removed"] == 0, "efficiency"].iloc[0])},
                **summarize(runs, U, 0.5, {"5%": 5})}   # 5 = a measured checkpoint
@@ -126,3 +128,22 @@ def test_replay_matches_saved_day11_results():
         saved = lcc[(lcc["run"] == run) & (lcc["n_removed"] == n)]["lcc_fraction"].iloc[0]
         assert len(parts["main"]) / summary["nodes"] == pytest.approx(saved)
         assert len(parts["closed"]) + len(parts["main"]) + len(parts["cut_off"]) == summary["nodes"]
+
+
+def test_replay_rejects_airports_not_in_graph():
+    with pytest.raises(ValueError):
+        replay(nx.path_graph(3), [0, 99])
+
+
+def test_check_inputs_match(tmp_path):
+    manifest = tmp_path / "MANIFEST.json"
+    manifest.write_text('{"files": {"routes.dat": {"sha256": "abc"}}}', encoding="utf-8")
+    check_inputs_match({"input_sha256": {"routes.dat": "abc"}}, manifest)   # same data: fine
+    with pytest.raises(RuntimeError):
+        check_inputs_match({"input_sha256": {"routes.dat": "old"}}, manifest)
+
+
+def test_caption_discloses_sampling():
+    assert "exact betweenness and efficiency" in caption(10, "exact", "exact")
+    text = caption(10, "sampled", "exact")
+    assert "exact efficiency" in text and "APPROXIMATE (sampled) betweenness" in text

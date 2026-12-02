@@ -69,6 +69,15 @@ def report_counts(n_original: int, fractions=SIM_REPORT_FRACTIONS) -> dict[str, 
     return {f"{f:.0%}": int(round(f * n_original)) for f in fractions}
 
 
+def check_plan(counts: dict[str, int], max_removals: int, checkpoint_every: int) -> None:
+    """Fail BEFORE the ~20 min run if a headline count could never be measured."""
+    if max_removals < 1 or checkpoint_every < 1:
+        raise ValueError("SIM_MAX_REMOVALS and SIM_CHECKPOINT_EVERY must be at least 1")
+    too_big = {share: n for share, n in counts.items() if n > max_removals}
+    if too_big:
+        raise ValueError(f"report counts {too_big} exceed SIM_MAX_REMOVALS={max_removals}")
+
+
 def to_frames(results: list[SimulationResult]) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Stack all runs into two long tables with run identifiers."""
     lcc, eff = [], []
@@ -160,6 +169,7 @@ def main() -> dict:
     U = to_undirected(G)
     n_original = U.number_of_nodes()
     counts = report_counts(n_original)
+    check_plan(counts, SIM_MAX_REMOVALS, SIM_CHECKPOINT_EVERY)
     seeds = [SIM_RANDOM_BASE_SEED + i for i in range(SIM_RANDOM_RUNS)]
     plan = list(SIM_TARGETED_RUNS) + [("random", "static", s) for s in seeds]
 
@@ -183,6 +193,10 @@ def main() -> dict:
     total = time.perf_counter() - start_all
 
     lcc_df, eff_df = to_frames(results)
+    # Save the curves before summarizing, so a summary error never loses a run.
+    ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
+    lcc_df.to_csv(LCC_PATH, index=False)
+    eff_df.to_csv(EFFICIENCY_PATH, index=False)
     intact = results[0]
     summary = {
         "nodes": n_original,
@@ -207,9 +221,6 @@ def main() -> dict:
         manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
         summary["input_sha256"] = {k: v["sha256"] for k, v in manifest["files"].items()}
 
-    ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
-    lcc_df.to_csv(LCC_PATH, index=False)
-    eff_df.to_csv(EFFICIENCY_PATH, index=False)
     SUMMARY_PATH.write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
     logger.info("total runtime %.1f s (%.1f min)", total, total / 60)

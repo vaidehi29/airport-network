@@ -21,6 +21,7 @@ from src.centrality import SCORES_PATH, SUMMARY_PATH
 from src.plot_map import (
     add_coordinates,
     build_interactive,
+    caption,
     labelled_ids,
     load_map_table,
     marker_sizes,
@@ -115,3 +116,23 @@ def test_real_map_table_matches_day8():
     n = summary["top_n"]
     expected = [r["airport_id"] for r in summary[f"top_{n}_betweenness_not_top_{n}_degree"]]
     assert bridges == expected
+
+
+def test_caption_discloses_sampled_betweenness():
+    assert caption("exact").startswith("Data:") and "Exact betweenness" in caption("exact")
+    assert "APPROXIMATE betweenness (sampled from 500" in caption("sampled", 500)
+
+
+def test_missing_iata_shows_dash_not_nan(tmp_path):
+    t = _toy_table()
+    t.loc[t["airport_id"] == 4, "iata"] = ""
+    scores, summary, airports = tmp_path / "s.csv", tmp_path / "s.json", tmp_path / "a.csv"
+    t.drop(columns=["latitude", "longitude"]).to_csv(scores, index=False)
+    t[["airport_id", "latitude", "longitude"]].to_csv(airports, index=False)
+    summary.write_text(json.dumps({"top_n": 2, "top_2_betweenness_not_top_2_degree": []}),
+                       encoding="utf-8")
+    table, _ = load_map_table(scores, summary, airports)
+    assert table.loc[table["airport_id"] == 4, "iata"].iloc[0] == ""
+    hover = build_interactive(table, [], top_n=2).data[0].hovertext
+    assert not any("nan" in h for h in hover)
+    assert any(h.startswith("<b>—</b>") for h in hover)

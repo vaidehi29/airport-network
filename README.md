@@ -7,17 +7,22 @@ importance using several centrality measures (including a from-scratch NumPy
 PageRank), and simulates airport closures to measure how quickly the network
 breaks apart.
 
-> **Status:** 🚧 In progress — Week 1 complete (data, cleaning, graph,
-> validated PageRank); Days 8–13 complete (degree vs. betweenness vs.
-> PageRank comparison, importance map, closure simulation, collapse curves,
-> disconnection map, and the [notebook report](notebooks/analysis.ipynb)).
-> Next: Day 14 polish, then the Streamlit app (Week 3).
+> **Status:** 🚧 Weeks 1–2 complete: data, graph, validated PageRank,
+> centrality comparison, closure simulation, figures, and the
+> [notebook report](notebooks/analysis.ipynb). Next: the Streamlit app
+> (Week 3).
+
+**Headline finding (Measured):** closing the 202 airports with the highest
+betweenness (about 6% of the network) left fewer than half of all airports
+able to reach each other; after 500 random closures, every one of 20 runs
+still had at least 75.5% connected.
 
 ---
 
 ## Table of Contents
 
 - [Overview](#overview)
+- [Key Findings](#key-findings)
 - [Key Questions](#key-questions)
 - [Tech Stack](#tech-stack)
 - [Project Structure](#project-structure)
@@ -42,7 +47,26 @@ Highlights:
 - **Custom PageRank** implemented with NumPy power iteration and validated
   against NetworkX.
 - **Disruption simulation** comparing random failures with targeted removals.
-- **Interactive dashboard** (Streamlit) for exploring closures.
+- **Interactive dashboard** (Streamlit) for exploring closures (Week 3, not
+  built yet).
+
+## Key Findings
+
+All Measured; details and figures in [Results](#results) and the
+[notebook report](notebooks/analysis.ipynb).
+
+1. **Busy is not the same as critical.** Only 10 of the top 20 airports by
+   number of routes are also in the top 20 by betweenness. Anchorage is #3
+   by betweenness with just 34 routes (#290 by degree).
+2. **Targeted closures break the network fast.** Closing the top 163
+   airports by betweenness (5%) left 56.6% of airports connected and 21.9%
+   of the network's efficiency; every targeted strategy left under half
+   connected within 269 closures.
+3. **Random closures barely dent it.** 163 random closures left 92.0%
+   connected on average, and no random run fell below 50% within 500
+   closures. Targeted closures strand hundreds of small airports: after
+   202 betweenness closures, 1,437 open airports were cut off in 881
+   separate groups.
 
 ## Key Questions
 
@@ -157,6 +181,13 @@ URLs and SHA-256 checksums, and `pytest` fails if a re-download differs.
 generated files and running `python -m src.pipeline`, every committed
 output was byte-identical except the download timestamp and the PageRank
 runtime.
+
+**Reproducibility check (Measured, Day 14):** the same check on the full
+project: in a clean copy of the repository, all raw and generated files
+were deleted, `python -m src.pipeline` was run (27.5 min, including the
+simulation), and the notebook was re-executed. Every artifact, figure, and
+notebook result was identical to the committed version; only download
+timestamps and runtimes differed.
 
 ## Methodology
 
@@ -347,12 +378,16 @@ from the saved results and checked against them in its last cell.
     hubs.
 
   ![Disconnection map](figures/disconnection_map.png)
-- **Headline finding:** TODO
+- **Headline finding:** closing the 202 airports with the highest
+  betweenness (about 6% of the network) left fewer than half of all
+  airports able to reach each other; after 500 random closures, every one
+  of 20 runs still had at least 75.5% connected (Measured,
+  [`artifacts/simulation_summary.json`](artifacts/simulation_summary.json)).
 - **PageRank validation:** max difference from NetworkX on the full network
   = 1.7 × 10⁻¹⁸; top 20 airports in identical order (Measured,
   [`artifacts/pagerank_summary.json`](artifacts/pagerank_summary.json))
 
-🔗 **Live app:** TODO
+🔗 **Live app:** TODO (Week 3)
 
 ## Roadmap
 
@@ -374,7 +409,7 @@ from the saved results and checked against them in its last cell.
 - [x] **Day 11:** Run all four removal strategies; save results to `artifacts/`
 - [x] **Day 12:** Plot collapse curves and before-and-after disconnection map
 - [x] **Day 13:** Write the notebook report with measured findings and limitations
-- [ ] **Day 14:** Buffer — polish, draft README results, review changes
+- [x] **Day 14:** Buffer — polish, draft README results, review changes; full rebuild from scratch
 
 ### Week 3 — Deployment
 

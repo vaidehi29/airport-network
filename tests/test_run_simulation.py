@@ -22,6 +22,7 @@ from src.run_simulation import (
     EFFICIENCY_PATH,
     LCC_PATH,
     SUMMARY_PATH,
+    check_plan,
     closures_to_threshold,
     report_counts,
     run_label,
@@ -129,3 +130,11 @@ def test_saved_summary_starts_from_intact_network():
     assert s["nodes"] == graph["nodes"]
     assert s["intact"]["lcc_fraction"] == pytest.approx(graph["lcc_fraction"], abs=1e-6)
     assert math.isfinite(s["intact"]["efficiency"])
+
+
+def test_check_plan_fails_before_running():
+    check_plan({"1%": 33, "10%": 326}, max_removals=500, checkpoint_every=10)
+    with pytest.raises(ValueError):
+        check_plan({"20%": 653}, max_removals=500, checkpoint_every=10)
+    with pytest.raises(ValueError):
+        check_plan({"1%": 33}, max_removals=500, checkpoint_every=0)
