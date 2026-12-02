@@ -8,8 +8,9 @@ PageRank), and simulates airport closures to measure how quickly the network
 breaks apart.
 
 > **Status:** 🚧 In progress — Week 1 complete (data, cleaning, graph,
-> validated PageRank); Days 8–9 complete (degree vs. betweenness vs.
-> PageRank comparison and importance map). Remaining findings will be filled in with measured results
+> validated PageRank); Days 8–10 complete (degree vs. betweenness vs.
+> PageRank comparison, importance map, simulation code tested on toy
+> graphs). Remaining findings will be filled in with measured results
 > as the analysis is completed.
 
 ---
@@ -78,7 +79,7 @@ airport-network/
 │   ├── run_pagerank.py   # Full-network PageRank, validation, chart
 │   ├── centrality.py     # Degree and betweenness rankings, top-20 comparison
 │   ├── plot_map.py       # World map of airports sized by importance
-│   ├── simulate.py       # Airport-removal simulation (Week 2)
+│   ├── simulate.py       # Airport-closure simulation and damage measures
 │   ├── logging_setup.py  # UTF-8 log output
 │   └── config.py         # Parameters (damping, seeds, sample sizes)
 ├── tests/                # pytest suite (toy graphs and validation)
@@ -203,16 +204,34 @@ airports as nodes (`python -m src.build_graph`).
 
   ![PageRank convergence](figures/pagerank_convergence.png)
 
-**Disruption simulation.** Airports are removed one at a time under four
-strategies (random, degree, PageRank, betweenness). After each removal the
-simulation records:
+**Disruption simulation** (`src/simulate.py`). Airports are closed one at
+a time on the undirected view, removing all their routes, under four
+strategies: random, degree, betweenness, and PageRank (PageRank ranked on
+the directed graph). Two damage measures, both divided by the **original**
+3,264 airports so closed airports count as cut off:
 
-- **Largest connected component (LCC):** fraction of airports still in the
-  biggest connected group.
-- **Average shortest path / global efficiency:** how many flights a typical
-  trip takes, or how efficiently the network still connects airports.
+- **Largest connected component (LCC):** share of the original airports
+  still in the biggest connected group. Recorded after every closure. It
+  starts at 99.2%, not 100%, because 26 airports are in small separate
+  groups before any closure.
+- **Global efficiency:** the average over all airport pairs of
+  1 ÷ (flights needed), with 0 for pairs that cannot reach each other.
+  Example: in a chain A–B–C it is (1 + 1 + ½) ÷ 3 ≈ 0.83, and closing B
+  drops it to 0. It stays defined when the network splits, unlike average
+  trip length, which would *improve* as the surviving group shrinks.
+  Computed exactly with SciPy breadth-first search at regular checkpoints:
+  0.2703 for the intact network, in about 1.2 s, matching NetworkX to
+  within 10⁻¹¹ (Measured).
 
-Random removal is averaged over multiple seeded runs.
+Closing orders:
+
+- **Static:** airports ranked once on the intact network and closed in that
+  order (all four strategies).
+- **Adaptive:** the remaining airports are re-ranked after every closure.
+  Used for degree only; adaptive betweenness would take ~22 s per closure.
+- **Random:** 20 runs with recorded seeds; charts will show the average
+  and the spread.
+- Ties are broken by airport ID, so every run is reproducible.
 
 ## Results
 
@@ -284,7 +303,7 @@ Random removal is averaged over multiple seeded runs.
 
 - [x] **Day 8:** Compute degree and betweenness (exact, no sampling needed); build top-20 comparison table
 - [x] **Day 9:** Create world map of airports sized by importance (static PNG + interactive HTML)
-- [ ] **Day 10:** Write the disruption simulation; test it on toy graphs
+- [x] **Day 10:** Write the disruption simulation; test it on toy graphs
 - [ ] **Day 11:** Run all four removal strategies; save results to `artifacts/`
 - [ ] **Day 12:** Plot collapse curves and before-and-after disconnection map
 - [ ] **Day 13:** Write the notebook report with measured findings and limitations
@@ -307,9 +326,11 @@ Random removal is averaged over multiple seeded runs.
   reflect today's airline network.
 - Routes are unweighted by passenger volume or frequency, so a minor route
   counts the same as a major one.
-- Betweenness for the rankings is exact. If the closure simulation
-  (Day 11) recomputes it after each removal, it may need sampling for speed;
-  any approximation will be noted on the relevant charts.
+- Betweenness is exact, but the closure simulation does not re-rank by
+  betweenness after each closure (too slow), so the betweenness strategy is
+  static only. Re-ranking strategies are often more damaging, so the
+  measured worst case may understate how fragile the network is
+  (Hypothesized).
 - Shortest paths count flight legs only, not distance, so a long-haul
   bridge like Anchorage counts the same as a short hop.
 - This is an analytical exercise, not operational or safety guidance.

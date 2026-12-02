@@ -51,3 +51,18 @@ CENTRALITY_TOP_N = 20
 # sampled sources with BETWEENNESS_SEED, and outputs must say so (APPROX).
 BETWEENNESS_K = None
 BETWEENNESS_SEED = RANDOM_SEED
+
+# Disruption simulation (Days 10-11).
+# Random-removal baseline: SIM_RANDOM_RUNS runs with seeds
+# SIM_RANDOM_BASE_SEED, SIM_RANDOM_BASE_SEED + 1, ...
+SIM_RANDOM_RUNS = 20
+SIM_RANDOM_BASE_SEED = RANDOM_SEED
+# Global efficiency source sample: None = exact (every airport is a trip
+# origin). Exact took ~1.2 s on the intact full network on Day 10
+# (Measured), so no sampling is needed. If set to an integer, efficiency is estimated from that many
+# sampled origins per checkpoint (APPROX), seeded by SIM_EFFICIENCY_SEED.
+SIM_EFFICIENCY_SOURCES = None
+SIM_EFFICIENCY_SEED = RANDOM_SEED
+# TODO: set on Day 11 from the measured runtime and how fast the network breaks.
+SIM_MAX_REMOVALS = None          # number of airports closed per run
+SIM_CHECKPOINT_EVERY = None      # efficiency measured every this many closures
