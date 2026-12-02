@@ -121,7 +121,7 @@ airport-network/
 ├── app_pages/            # One file per app page, plus shared cached loaders
 ├── .streamlit/config.toml # App theme (light) and no usage statistics
 ├── requirements.txt      # Pinned dependency versions
-├── requirements-dev.txt  # + Jupyter kernel and runner for the notebook
+├── requirements-dev.txt  # + pytest, Jupyter kernel and notebook runner
 ├── pytest.ini
 ├── CLAUDE.md             # Rules for AI coding agents
 └── README.md
@@ -144,17 +144,16 @@ python -m venv .venv
 .venv\Scripts\activate.bat       # Windows Command Prompt
 source .venv/bin/activate        # macOS / Linux
 
-# Install pinned dependencies
-pip install -r requirements.txt
+# Install pinned dependencies: requirements.txt is what the app and the
+# pipeline need (and what Streamlit Cloud installs); requirements-dev.txt
+# adds pytest and the notebook runner
+pip install -r requirements-dev.txt
 
 # Download the raw data and rebuild every generated file
 python -m src.pipeline
 
 # Run the tests (includes a checksum check against the manifest)
 pytest
-
-# Optional: packages to run the notebook report (and its test)
-pip install -r requirements-dev.txt
 
 # Launch the dashboard (opens on "Close airports yourself"; also Overview, rankings, closure simulation)
 streamlit run app.py
@@ -304,6 +303,16 @@ expensive steps; it loads saved results from `artifacts/` and `figures/`:
   total), because `data/processed/` is not committed. The app checks that
   all saved files come from the same run, and a missing file shows the
   command that regenerates it instead of an error trace.
+- **Deployment** (Streamlit Community Cloud, free tier): the server installs
+  only `requirements.txt` and runs `app.py` with Python 3.11. A fresh clone
+  of the repository renders every page with no errors, and the whole
+  repository is 6.9 MB. Rendering all four pages plus the heaviest live
+  case (500 closures) peaked at 285 MB of memory (all Measured, Day 18,
+  on a laptop). The live page prints how long each calculation took on the
+  server it runs on. Community Cloud's free tier allowed 1 GB per app per
+  Streamlit's 2021 announcement, and forum reports now cite about 2.7 GB;
+  Streamlit says limits can change (Sourced:
+  [Streamlit docs](https://docs.streamlit.io/deploy/streamlit-community-cloud/manage-your-app)).
 
 ## Results
 

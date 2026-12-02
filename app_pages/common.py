@@ -10,6 +10,8 @@ WHY       : Load each saved result once per session (st.cache_*), and show
 
 from __future__ import annotations
 
+import time
+
 import streamlit as st
 
 from src import app_data
@@ -64,5 +66,10 @@ def simulation_curves():
 @st.cache_data(show_spinner=False, max_entries=64)
 def what_if_result(closed: tuple[int, ...], intact_efficiency: float) -> dict:
     """Live damage for one set of closed airports, cached by that set
-    (callers pass a sorted tuple, so the same set is computed once)."""
-    return app_data.what_if(graph(), list(closed), intact_efficiency)
+    (callers pass a sorted tuple, so the same set is computed once).
+    `seconds` is how long that first calculation took on this machine, so
+    the deployed app reports its own speed (Day 18)."""
+    U = graph()                       # built before timing starts
+    start = time.perf_counter()
+    result = app_data.what_if(U, list(closed), intact_efficiency)
+    return {**result, "seconds": time.perf_counter() - start}

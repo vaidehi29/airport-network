@@ -73,7 +73,9 @@ m3.metric("Airports cut off", f"{r['cut_off']:,}",
 m4.metric("Cut off with no routes at all", f"{r['no_routes_left']:,}",
           help="Every route from these airports went to a closed airport.")
 st.caption(f"Measured live on {n_nodes:,} airports, unweighted routes (flight legs). "
-           "Shares are of all original airports, as in the simulation.")
+           "Shares are of all original airports, as in the simulation. "
+           f"Calculated in {r['seconds']:.1f} s on this server (first time this set was "
+           "closed; repeats come from the cache).")
 
 if k == 0:
     st.info(f"Nothing is closed, so this is the intact network. Even intact, {r['cut_off']} "
@@ -114,8 +116,10 @@ for ids, name, colour, size, symbol in [
 fig.update_geos(projection_type="natural earth", showcountries=True, countrycolor="#dcdad5",
                 landcolor="#f2f1ee", showocean=False, bgcolor=SURFACE, lataxis_range=[-60, 85])
 fig.update_layout(height=520, paper_bgcolor=SURFACE, margin=dict(l=0, r=0, t=10, b=0),
-                  legend=dict(orientation="h", y=-0.02, x=0))
-st.plotly_chart(fig, width="stretch")
+                  legend=dict(orientation="h", y=-0.02, x=0, itemsizing="constant"))
+# scrollZoom off: otherwise the mouse wheel zooms the map instead of
+# scrolling the page (found in the Day 18 browser check).
+st.plotly_chart(fig, width="stretch", config={"scrollZoom": False})
 
 # --- Tables ---------------------------------------------------------------
 cols = {"iata": "IATA", "name": "Airport", "city": "City", "country": "Country",

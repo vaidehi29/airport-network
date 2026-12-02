@@ -100,4 +100,4 @@ st.subheader("Map: airports sized by the selected measure")
 map_fig = build_interactive(airports, bridges, n, caption(cen["betweenness_method"],
                                                          cen.get("betweenness_k")),
                             initial_metric=metric)
-st.plotly_chart(map_fig, width="stretch")
+st.plotly_chart(map_fig, width="stretch", config={"scrollZoom": False})   # page scroll, not map zoom
