@@ -266,3 +266,52 @@ def rank_scatter_table(airports: pd.DataFrame, bridges=()) -> pd.DataFrame:
     df["bridge"] = df["airport_id"].isin(set(bridges))
     return df[["airport_id", "iata", "name", "country", "degree", "degree_rank",
                "betweenness_rank", "bridge"]].reset_index(drop=True)
+
+
+# --- "Close airports yourself" page (Day 17) ----------------------------------
+# Live measures only: LCC (~2 ms) and exact efficiency (~1.2 s on the intact
+# network, Day 10). Betweenness and the simulation are never run live.
+
+def preset_closures(airports: pd.DataFrame, metric: str, n: int) -> list[int]:
+    """The top `n` airports by `metric` (the simulation's static order)."""
+    if metric not in METRICS:
+        raise ValueError(f"metric must be one of {list(METRICS)}")
+    return airports.nsmallest(n, f"{metric}_rank")["airport_id"].astype(int).tolist()
+
+
+def what_if(U: nx.Graph, closed: list[int], intact_efficiency: float) -> dict:
+    """Damage after closing `closed` (any order), measured on the app graph.
+
+    Same definitions as the simulation: shares of the ORIGINAL airports;
+    efficiency as a share of the intact network's value.
+    """
+    from src.plot_simulation import replay, stranded_stats
+    from src.simulate import global_efficiency, lcc_fraction
+
+    closed = sorted(set(int(a) for a in closed))
+    parts = replay(U, closed)             # raises if an airport is not in U
+    H = U.subgraph(set(U) - parts["closed"])
+    n = U.number_of_nodes()
+    stats = stranded_stats(U, parts)
+    return {
+        "n_closed": len(closed),
+        "lcc_fraction": lcc_fraction(H, n),
+        "efficiency_share": global_efficiency(H, n) / intact_efficiency,
+        "cut_off": len(parts["cut_off"]),
+        "cut_off_groups": stats["groups"],
+        "largest_cut_off_group": stats["largest_group"],
+        "no_routes_left": stats["no_routes_left"],
+        "closed_ids": sorted(parts["closed"]),
+        "main_ids": sorted(parts["main"]),
+        "cut_off_ids": sorted(parts["cut_off"]),
+    }
+
+
+def random_comparison(lcc: pd.DataFrame, n_closed: int) -> dict | None:
+    """LCC after `n_closed` random closures across the saved runs, or None
+    if that many closures was not simulated (beyond SIM_MAX_REMOVALS)."""
+    at = lcc[(lcc["strategy"] == "random") & (lcc["n_removed"] == n_closed)]["lcc_fraction"]
+    if at.empty:
+        return None
+    return {"runs": int(at.size), "mean": float(at.mean()), "min": float(at.min()),
+            "max": float(at.max())}

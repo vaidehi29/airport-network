@@ -157,3 +157,65 @@ def test_rank_scatter_leaves_out_zero_betweenness():
     sc = app_data.rank_scatter_table(a, app_data.bridge_ids(s))
     assert len(sc) == len(a) - s["centrality"]["airports_with_zero_betweenness"]
     assert sc["bridge"].sum() == len(app_data.bridge_ids(s))
+
+
+# --- "Close airports yourself" (Day 17) ---------------------------------------
+
+@pytest.fixture(scope="module")
+def live():
+    if not (APP_AIRPORTS_PATH.exists() and APP_ROUTES_PATH.exists()):
+        pytest.skip("run `python -m src.export_app_data` first")
+    a, r, s = app_data.load_airports(), app_data.load_routes(), app_data.load_summaries()
+    lcc, eff = app_data.load_simulation_curves()
+    return a, app_data.build_app_graph(a, r), s, lcc, eff
+
+
+def test_live_preset_equals_saved_simulation(live):
+    a, U, s, lcc, eff = live
+    eff0 = s["simulation"]["intact"]["efficiency"]
+    sim = s["simulation"]["targeted"]["betweenness_static"]
+    n = sim["closures_to_lcc_below_threshold"]                 # 202 (Measured, Day 11)
+    r = app_data.what_if(U, app_data.preset_closures(a, "betweenness", n), eff0)
+    saved = lcc[(lcc["run"] == "betweenness_static") & (lcc["n_removed"] == n)]["lcc_fraction"]
+    assert r["lcc_fraction"] == saved.iloc[0]
+    assert (r["cut_off"], r["cut_off_groups"], r["no_routes_left"]) == (1437, 881, 710)
+    # Efficiency at a checkpoint equals the saved value exactly.
+    r200 = app_data.what_if(U, app_data.preset_closures(a, "betweenness", 200), eff0)
+    saved_e = eff[(eff["run"] == "betweenness_static") & (eff["n_removed"] == 200)]["efficiency"]
+    assert r200["efficiency_share"] * eff0 == pytest.approx(saved_e.iloc[0], abs=1e-12)
+    # The preset follows the saved closing order.
+    assert [a.set_index("airport_id").loc[i, "iata"] for i in
+            app_data.preset_closures(a, "betweenness", 10)] == sim["first_10_closed"]
+
+
+def test_live_nothing_closed_is_intact(live):
+    a, U, s, *_ = live
+    intact = s["simulation"]["intact"]
+    r = app_data.what_if(U, [], intact["efficiency"])
+    assert r["lcc_fraction"] == intact["lcc_fraction"]
+    assert r["efficiency_share"] == pytest.approx(1.0, abs=1e-12)
+    assert r["n_closed"] == 0 and r["closed_ids"] == []
+    assert len(r["main_ids"]) + r["cut_off"] == U.number_of_nodes()
+
+
+def test_live_rejects_unknown_airport_and_ignores_duplicates(live):
+    a, U, s, *_ = live
+    eff0 = s["simulation"]["intact"]["efficiency"]
+    with pytest.raises(Exception):
+        app_data.what_if(U, [-1], eff0)
+    anc = int(a.loc[a["iata"] == "ANC", "airport_id"].iloc[0])
+    assert app_data.what_if(U, [anc, anc], eff0)["n_closed"] == 1
+
+
+def test_random_comparison_matches_saved_runs(live):
+    *_, lcc, _ = live
+    rc = app_data.random_comparison(lcc, 202)
+    at = lcc[(lcc["strategy"] == "random") & (lcc["n_removed"] == 202)]["lcc_fraction"]
+    assert rc["runs"] == 20 and rc["mean"] == pytest.approx(at.mean())
+    assert rc["min"] == at.min() and rc["max"] == at.max()
+    assert app_data.random_comparison(lcc, 10_000) is None
+
+
+def test_preset_rejects_unknown_metric():
+    with pytest.raises(ValueError):
+        app_data.preset_closures(pd.DataFrame(), "closeness", 5)

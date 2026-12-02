@@ -10,8 +10,9 @@ breaks apart.
 > **Status:** 🚧 Weeks 1–2 complete: data, graph, validated PageRank,
 > centrality comparison, closure simulation, figures, and the
 > [notebook report](notebooks/analysis.ipynb). Week 3 in progress: the
-> Streamlit app runs locally with Overview, Airport rankings, and Closure
-> simulation pages (Days 15–16).
+> Streamlit app runs locally with Overview, Airport rankings, Closure
+> simulation, and "Close airports yourself" pages (Days 15–17); deployment
+> is next.
 
 **Headline finding (Measured):** closing the 202 airports with the highest
 betweenness (about 6% of the network) left fewer than half of all airports
@@ -289,9 +290,15 @@ expensive steps; it loads saved results from `artifacts/` and `figures/`:
 
 - **Precomputed:** all rankings (exact betweenness, PageRank), the 24
   closure-simulation runs, and every figure.
-- **Live** (planned for the Day 17 "close airports yourself" page): the
-  largest connected group (~2 ms) and global efficiency (~1.2 s) after the
-  airports a visitor chooses (Measured timings, Day 10).
+- **Live** (the "Close airports yourself" page): the largest connected
+  group, global efficiency, and which airports are cut off, after the
+  airports a visitor closes, either a preset (top 0–500 by degree,
+  betweenness, or PageRank) or up to 50 hand-picked airports. One
+  evaluation takes about 0.4–1.3 s on a laptop (Measured, Day 17). Results
+  are cached per set of closed airports. The live result for the top 202
+  by betweenness equals the saved simulation exactly (49.8% connected,
+  1,437 cut off; checked by a test). Next to it, the page shows the saved
+  random runs at the same number of closures.
 - The network is rebuilt from two small committed files,
   `artifacts/app_airports.csv` and `artifacts/app_routes.csv` (725 KB in
   total), because `data/processed/` is not committed. The app checks that
@@ -433,10 +440,10 @@ from the saved results and checked against them in its last cell.
 
 ### Week 3 — Deployment
 
-- [ ] **Days 15–17:** Build Streamlit app on precomputed artifacts
+- [x] **Days 15–17:** Build Streamlit app on precomputed artifacts
   - [x] **Day 15:** App data files, app skeleton, data checks with clear errors, Overview page
   - [x] **Day 16:** Explore pages: rankings (search, filter, rank-vs-rank scatter), interactive map, interactive collapse curves showing the airport closed at each step
-  - [ ] **Day 17:** "Close airports yourself" page with live measures; polish
+  - [x] **Day 17:** "Close airports yourself" page: live connected group, efficiency, and cut-off map, compared with the random baseline
 - [ ] **Days 18–19:** Deploy to Streamlit Community Cloud
 - [ ] **Days 20–21:** Finalize README with live link and measured findings
 

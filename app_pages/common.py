@@ -59,3 +59,10 @@ def simulation_curves():
         st.error(f"**The app cannot load its saved results.** {err}")
         st.code(err.command, language="bash")
         st.stop()
+
+
+@st.cache_data(show_spinner=False, max_entries=64)
+def what_if_result(closed: tuple[int, ...], intact_efficiency: float) -> dict:
+    """Live damage for one set of closed airports, cached by that set
+    (callers pass a sorted tuple, so the same set is computed once)."""
+    return app_data.what_if(graph(), list(closed), intact_efficiency)

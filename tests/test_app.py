@@ -82,3 +82,27 @@ def test_closures_page_strategy_toggles():
     at.multiselect(key="strategies").set_value(["betweenness_static"]).run()
     at.checkbox(key="show_random").uncheck().run()
     assert not at.exception and not at.error
+
+
+@pytest.mark.skipif(not APP_AIRPORTS_PATH.exists(), reason="run the pipeline first")
+def test_what_if_page_responds_to_controls():
+    at = AppTest.from_file(APP, default_timeout=180).run()
+    at.switch_page("app_pages/what_if.py").run()
+    assert not at.exception and not at.error
+    assert all(m.value not in ("", "nan", "None") for m in at.metric)
+    at.slider(key="preset_n").set_value(202).run()
+    assert not at.exception and not at.error
+    values = {m.label: m.value for m in at.metric}
+    assert values["Largest connected group"] == "49.8%"
+    assert values["Airports cut off"] == "1,437"
+    at.slider(key="preset_n").set_value(0).run()
+    assert any("intact network" in i.value for i in at.info)
+    at.radio(key="mode").set_value("custom").run()
+    import pandas as pd
+    a = pd.read_csv(APP_AIRPORTS_PATH, keep_default_na=False)
+    anc, per = (int(a.loc[a["iata"] == c, "airport_id"].iloc[0]) for c in ("ANC", "PER"))
+    at.multiselect(key="custom").set_value([anc, per]).run()
+    assert not at.exception and not at.error
+    values = {m.label: m.value for m in at.metric}
+    assert (values["Largest connected group"], values["Airports cut off"]) == ("96.1%", "124")
+    assert len(at.get("plotly_chart")) == 1
